@@ -29,7 +29,7 @@ Within a few days GitHub emails you an invitation to the course organization, `p
 
 ## 4. Create your codespace
 
-Once you have accepted the invitation, click **Launch codespace** on the Canvas home page. The first time, GitHub asks you to authorize **PPOL 6818 codespace link**, which only reads your username: click **Authorize**. GitHub then says "No codespace to resume": click **Create new codespace**. (If you click it before your lab repository is ready or before you have accepted the invitation, a page says what to do first.)
+Once you have accepted the invitation, click **Launch codespace** on the Canvas home page. The first time, GitHub asks you to authorize **PPOL 6818 codespace link**, which only reads your username: click **Authorize**. A page then shows two buttons: click **Create my codespace**. (If your lab repository is not ready yet, or you have not accepted the invitation, the page says what to do first instead.) Every time after this one, click **Open my codespace** on that page, then **Resume this codespace** on GitHub: **Create my codespace** would make a second codespace.
 
 GitHub then asks to give this codespace access to the other repositories in `ppol-6818-2027`. Click **Authorize and continue**: that is how your pair's project repository opens beside your lab repository later in the term. If you skipped it, delete the codespace at https://github.com/codespaces and click **Launch codespace** again.
 
