@@ -1,4 +1,4 @@
 {
-  "version": "2.5.0",
-  "note": "The course codespace now gives your AI agent the course rules from the moment it starts."
+  "version": "2.6.0",
+  "note": "The R console in VS Code now starts the course's way, so your AI agent can always reach it."
 }
