@@ -323,12 +323,16 @@ setup_console_agent <- function() {
 # codespace start, after updating the package, so it is also where the
 # package does its other start-up work, which then changes without a new
 # image: it rewrites the course rules file the agents read
-# (write_course_rules()) and starts fetching the course's prepared data in
-# the background (ipums_preload()).
+# (write_course_rules()), writes the lab repository's hook that copies the
+# agent conversations into each commit (install_chat_hook(), R/chats.R), and
+# starts fetching the course's prepared data in the background
+# (ipums_preload()).
 #' Register the R console connector with Codex and Claude Code (codespaces).
 #'
 #' Run at each codespace start; it also rewrites the course rules file in
-#' /workspaces and starts fetching the course's prepared IPUMS extracts.
+#' /workspaces, writes the lab repository's hook that copies the agent
+#' conversations into each commit, and starts fetching the course's
+#' prepared IPUMS extracts.
 #' @export
 connect_agents <- function() {
   if (!in_codespace()) stop("connect_agents() is for course codespaces; on your own computer agent() connects the agent.")
@@ -365,6 +369,7 @@ connect_agents <- function() {
   }
   message("R console connector registered for: ", if (length(done)) paste(done, collapse = ", ") else "no agent")
   write_course_rules()
+  install_chat_hook()
   ipums_preload_start()
   invisible(done)
 }
