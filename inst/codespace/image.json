@@ -1,4 +1,4 @@
 {
-  "version": "2.6.0",
-  "note": "The R console in VS Code now starts the course's way, so your AI agent can always reach it."
+  "version": "2.7.0",
+  "note": "Co-typing is now built in: you and your partner can type your shared papers together live."
 }
