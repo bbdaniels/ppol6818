@@ -1,4 +1,1 @@
-{
-  "version": "2.7.0",
-  "note": "Co-typing is now built in: you and your partner can type your shared papers together live."
-}
+{"version": "2.7.1", "note": "Co-typing now starts by itself when your pair folder arrives; no reload needed."}
