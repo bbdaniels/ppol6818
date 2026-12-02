@@ -15,7 +15,7 @@ You do not need an IPUMS or KoboToolbox account: the course has one of each, and
 
 ## 2. Submit your GitHub username
 
-Submit your GitHub username in the **GitHub username** assignment on Canvas: just the username, such as `jsmith`, not the address of your profile. We use it to invite you to the course organization on GitHub and to make your lab repository, `lab-<your username>`, the repository that holds all your labs this term.
+Submit your GitHub username in the **GitHub username** assignment on Canvas: just the username, such as `jsmith`, not the address of your profile. We use it to invite you to the course organization on GitHub. Once you join, the course makes your lab repository, `lab-<your username>`, the repository that holds all your labs this term.
 
 ## 3. Install VS Code and accept the invitation
 
@@ -23,17 +23,17 @@ While you wait for the invitation:
 
 1. Install VS Code from https://code.visualstudio.com (free, Mac or Windows) and open it once.
 2. In VS Code, click **Extensions** in the left sidebar (four squares), search for **GitHub Codespaces**, and click **Install** on the one published by GitHub.
-3. On GitHub, open https://github.com/settings/codespaces, set **Editor preference** to **Visual Studio Code**, and save. From now on every codespace opens in VS Code on your computer instead of in the browser.
+3. On GitHub, open https://github.com/settings/codespaces, set **Editor preference** to **Visual Studio Code**, and save. Choose **Visual Studio Code** itself, not **Visual Studio Code for the Web**, which is listed just below it and opens in the browser. From now on every codespace opens in VS Code on your computer instead of in the browser.
 
-Within a few days GitHub emails you an invitation to the course organization, `ppol-6818-2027`. Accept it, or accept it at https://github.com/orgs/ppol-6818-2027/invitation while signed in to GitHub.
+Within a few days GitHub emails you an invitation to the course organization, `ppol-6818-2027`. Accept it, or accept it at https://github.com/orgs/ppol-6818-2027/invitation while signed in to GitHub. This is the only invitation you need: the course makes your lab repository as soon as you join, and you are on it with nothing more to accept.
 
 ## 4. Create your codespace
 
-Once you have accepted the invitation, click **Launch codespace** on the Canvas home page. The first time, GitHub asks you to authorize **PPOL 6818 codespace link**, which only reads your username: click **Authorize**. A page then shows two buttons: click **Create my codespace**. (If your lab repository is not ready yet, or you have not accepted the invitation, the page says what to do first instead.) Every time after this one, click **Open my codespace** on that page, then **Resume this codespace** on GitHub: **Create my codespace** would make a second codespace.
+Once you have accepted the invitation, click **Launch codespace** on the Canvas home page. The first time, GitHub asks you to authorize **PPOL 6818 codespace link**, which only reads your username: click **Authorize**. A page then shows two buttons: click **Create my codespace**. (If your lab repository is still being made, the page says so and moves on by itself when it is ready, within a minute or two. If you have not accepted the invitation, the page says what to do first.) Every time after this one, click **Open my codespace** on that page, then **Resume this codespace** on GitHub: **Create my codespace** would make a second codespace.
 
 GitHub then asks to give this codespace access to the other repositories in `ppol-6818-2027`. Click **Authorize and continue**: that is how your pair's project repository opens beside your lab repository later in the term. If you skipped it, delete the codespace at https://github.com/codespaces and click **Launch codespace** again.
 
-Your browser then asks to open VS Code: allow it. The first time, VS Code asks you to sign in to GitHub; click **Allow**, sign in in the browser, and come back. VS Code connects to the codespace. The first time takes about five minutes, while GitHub sets up the course software; after that it opens in seconds. The first time, the R console runs a check by itself, and the lines for the AI agent sign-in and Agent connected to R say FAIL because you have not signed in yet. That is expected: go on to step 5. When it asks "Do you trust the authors of the files in this folder?", click **Trust Folder & Continue**: the files are the course's and yours, and VS Code asks only once. It opens in three columns: your files on the left, `run.R` above the R console in the middle, and the agent on the right.
+Your browser then asks to open VS Code: allow it. If VS Code then asks to install the **GitHub Codespaces** extension, or to let it open the link, click **Install** or **Open**. The first time, VS Code asks you to sign in to GitHub; click **Allow**, sign in in the browser, and come back. VS Code connects to the codespace. The first time takes about five minutes, while GitHub sets up the course software; after that it opens in seconds. The first time, the R console runs a check by itself, and the lines for the AI agent sign-in and Agent connected to R say FAIL because you have not signed in yet. That is expected: go on to step 5. When it asks "Do you trust the authors of the files in this folder?", click **Trust Folder & Continue**: the files are the course's and yours, and VS Code asks only once. It opens in three columns: your files on the left, `run.R` above the R console in the middle, and the agent on the right.
 
 ## 5. Sign in to your agent and finish setup
 
@@ -57,7 +57,7 @@ Everything passes. Submit this output on Canvas.
 
 A line that says WAIT is not a failure: it passes once the course has done its part. Select every line from "PPOL 6818 setup check" to "Everything passes", press Cmd+C (Ctrl+C on Windows), and paste it into the **Setup check** assignment on Canvas. If any line says FAIL, click **Course setup** again. If it fails again, message Sifat Hasan, the teaching assistant, through the Canvas Inbox with the check's output pasted in, post it in the Canvas discussion **Setup help**, or come to Sifat's in-person setup session (time and place to be announced on Canvas). To print the check again at any time, click **Check** in the PPOL 6818 section (below the file list), or run `ppol6818::check()` in the R console.
 
-If the browser shows "localhost refused to connect" when you sign in to the agent, you are in VS Code in the browser rather than on your computer: go back to step 3, set the editor preference, and click **Launch codespace** on Canvas again.
+If the browser shows "localhost refused to connect" when you sign in to the agent, you are in VS Code in the browser rather than on your computer: go back to step 3, set the editor preference to **Visual Studio Code** (not **Visual Studio Code for the Web**), and click **Launch codespace** on Canvas again.
 
 ## Coming back
 
