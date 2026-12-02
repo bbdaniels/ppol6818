@@ -23,7 +23,7 @@ While you wait for the invitation:
 
 1. Install VS Code from https://code.visualstudio.com (free, Mac or Windows) and open it once.
 2. In VS Code, click **Extensions** in the left sidebar (four squares), search for **GitHub Codespaces**, and click **Install** on the one published by GitHub.
-3. On GitHub, open https://github.com/settings/codespaces, set **Editor preference** to **Visual Studio Code**, and save. Choose **Visual Studio Code** itself, not **Visual Studio Code for the Web**, which is listed just below it and opens in the browser. From now on every codespace opens in VS Code on your computer instead of in the browser.
+3. On GitHub, open https://github.com/settings/codespaces, set **Editor preference** to **Visual Studio Code**, and save. Choose **Visual Studio Code** itself, not **Visual Studio Code for the Web**, which is listed just below it and opens in the browser. From now on every codespace opens in VS Code on your computer instead of in the browser. On the same page, set **Default idle timeout** to 15 minutes (GitHub's default is 30) and save, so that a codespace you leave alone stops sooner and saves your monthly allowance.
 
 Within a few days GitHub emails you an invitation to the course organization, `ppol-6818-2027`. Accept it, or accept it at https://github.com/orgs/ppol-6818-2027/invitation while signed in to GitHub. This is the only invitation you need: the course makes your lab repository as soon as you join, and you are on it with nothing more to accept.
 
@@ -63,7 +63,11 @@ If the browser shows "localhost refused to connect" when you sign in to the agen
 
 Click **Launch codespace** on the Canvas home page: it opens your codespace in VS Code where you left it. (In VS Code itself, the **Remote Explorer** in the left sidebar lists it too.) Keep this one codespace all term: when pairs are formed, your pair's project repository appears beside your lab repository in it, in the same file list.
 
-When you quit VS Code, the codespace stops by itself about half an hour later and keeps your files. GitHub deletes a codespace after 30 days unused, so push your work to GitHub before you leave it. GitHub's free allowance covers about 60 hours a month in the course codespace, and about 90 with GitHub Education, and its storage allowance (15 GB a month, or 20 with GitHub Education) holds one course codespace: do not create a second one, and delete any old one at https://github.com/codespaces.
+**Stop your codespace when you finish.** A codespace uses your monthly allowance for every hour it runs, whether or not you are working in it, and quitting VS Code does not stop it. To stop it, press Cmd+Shift+P (Ctrl+Shift+P on Windows), type **Stop Current Codespace**, and press Enter; or click the **...** beside it at https://github.com/codespaces and choose **Stop codespace**. Stopping keeps every file, and **Launch codespace** starts it again in about a minute.
+
+If you forget, the codespace stops by itself after the idle timeout you set in step 3 (15 minutes without typing), but those minutes still count.
+
+GitHub deletes a codespace after 30 days unused, so push your work to GitHub before you leave it. GitHub's free allowance covers about 60 hours a month in the course codespace, and about 90 with GitHub Education, and its storage allowance (15 GB a month, or 20 with GitHub Education) holds one course codespace: do not create a second one, and delete any old one at https://github.com/codespaces.
 
 ## The window
 
