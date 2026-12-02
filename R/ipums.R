@@ -4,14 +4,17 @@
 # variables, and which people to keep, as IPUMS case selections, so IPUMS cuts
 # the data before it is downloaded. ipums_get() then
 #   1. reuses the saved copy when the definition has not changed;
-#   2. otherwise reuses an extract the course account already made from the
+#   2. otherwise downloads the course's own copy of the same extract, when
+#      the course has prepared it (course_copy(); in a codespace,
+#      ipums_preload() has usually fetched it already at start);
+#   3. otherwise reuses an extract the course account already made from the
 #      same definition (in a codespace every student shares the course's
 #      IPUMS account, so the class's week 2 extract is made once), or submits
 #      a new one and waits for it;
-#   3. downloads it as compressed CSV, converts it once to Parquet with
+#   4. downloads it as compressed CSV, converts it once to Parquet with
 #      DuckDB (streaming, so a large file never has to fit in memory), keeps
 #      the codebook, and deletes the download;
-#   4. replaces any older copy under the same name, and reports the size.
+#   5. replaces any older copy under the same name, and reports the size.
 # ipums_read() then reads only the columns and rows asked for.
 #
 # The data stay in the project's data/ folder, which .gitignore keeps out of
@@ -86,7 +89,6 @@ ipums_get <- function(name, samples, variables, ..., dir = "data/ipums") {
   ipums_key()
   dir <- ipums_dir(dir)
   pq <- file.path(dir, paste0(name, ".parquet"))
-  meta_file <- file.path(dir, paste0(name, ".json"))
   def <- ipumsr::define_extract_micro("usa", description = "ppol6818", samples = samples,
                                       variables = variables, data_format = "csv", ...)
   hash <- extract_hash(def)
@@ -97,12 +99,19 @@ ipums_get <- function(name, samples, variables, ..., dir = "data/ipums") {
     ext <- find_extract(hash)
     if (is.null(ext)) ext <- ipumsr::wait_for_extract(ipumsr::submit_extract(def), verbose = FALSE)
     message(sprintf("IPUMS extract '%s' ready on the course account: number %s", name, ext$number))
+    # With a folder, the run also saves the course's copy there, as
+    # <name>-<fingerprint>, for prepare.R to upload to course-data.
+    # Not again when course-data already has it.
+    out <- getOption("ppol6818.ipums_course_copy")
+    if (!is.null(out) && !hash %in% course_assets()$hash)
+      ipums_save(ext, def, paste0(name, "-", hash), hash, samples, ipums_dir(out))
     return(invisible(ext))
   }
-  if (file.exists(pq) && file.exists(meta_file) &&
-      identical(jsonlite::read_json(meta_file)$hash, hash)) {
-    return(invisible(pq))
-  }
+  if (saved_copy(dir, name, hash)) return(invisible(pq))
+  # The course's own copy of the same extract, when it has one: a download
+  # from GitHub, much faster than going to IPUMS.
+  got <- tryCatch(course_copy(name, hash, dir), error = function(e) NULL)
+  if (!is.null(got)) return(invisible(pq))
   def$description <- sprintf("ppol6818 %s [%s]", name, hash)
 
   ext <- find_extract(hash)
@@ -112,6 +121,15 @@ ipums_get <- function(name, samples, variables, ..., dir = "data/ipums") {
   } else {
     message("Reusing IPUMS extract ", ext$number, ", made earlier from the same definition.")
   }
+  ipums_save(ext, def, name, hash, samples, dir)
+}
+
+# Downloads a finished extract and saves it in `dir` as <name>.parquet, with
+# its codebook <name>.xml and <name>.json (its fingerprint, number, samples,
+# variables and rows). Both a student's ipums_get() and the course's
+# preparation run, which saves the course's copy, come through here.
+ipums_save <- function(ext, def, name, hash, samples, dir) {
+  pq <- file.path(dir, paste0(name, ".parquet"))
   tmp <- tempfile("ipums")
   dir.create(tmp)
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
@@ -136,10 +154,146 @@ ipums_get <- function(name, samples, variables, ..., dir = "data/ipums") {
   jsonlite::write_json(list(hash = hash, extract = ext$number, samples = samples,
                             variables = names(def$variables), rows = rows,
                             made = format(Sys.time(), "%Y-%m-%d %H:%M")),
-                       meta_file, auto_unbox = TRUE, pretty = TRUE)
+                       file.path(dir, paste0(name, ".json")), auto_unbox = TRUE, pretty = TRUE)
   message(sprintf("IPUMS extract '%s': %s rows, %s on disk in %s",
                   name, format(rows, big.mark = ","), human_size(file.size(pq)), pq))
   invisible(pq)
+}
+
+saved_copy <- function(dir, name, hash) {
+  meta <- file.path(dir, paste0(name, ".json"))
+  file.exists(file.path(dir, paste0(name, ".parquet"))) && file.exists(meta) &&
+    identical(tryCatch(jsonlite::read_json(meta)$hash, error = function(e) NULL), hash)
+}
+
+# The course's copies of its prepared extracts: assets of the release "data"
+# in the private repository ppol-6818-2027/course-data, which every member of
+# the course organization can read. The preparation run (course-admin
+# prepare.R) uploads each as <name>-<fingerprint>.parquet, .xml and .json.
+# Microdata never goes into git: the repository holds only a README.
+course_data_repo <- "ppol-6818-2027/course-data"
+
+# A codespace has GITHUB_TOKEN, which can read the course organization's
+# repositories; elsewhere gh's sign-in, if any.
+github_token <- function() {
+  for (v in c("GITHUB_TOKEN", "GH_TOKEN")) if (nzchar(Sys.getenv(v))) return(Sys.getenv(v))
+  if (!nzchar(Sys.which("gh"))) return("")
+  tok <- suppressWarnings(tryCatch(system2("gh", c("auth", "token"), stdout = TRUE, stderr = FALSE),
+                                   error = function(e) character()))
+  if (length(tok) && is.null(attr(tok, "status"))) tok[1] else ""
+}
+
+github_handle <- function(token, accept = "application/vnd.github+json") {
+  h <- curl::new_handle(failonerror = TRUE, connecttimeout = 10)
+  curl::handle_setheaders(h, Authorization = paste("Bearer", token), Accept = accept,
+                          `User-Agent` = "ppol6818")
+  h
+}
+
+# The course's copies, one row per extract: its name, fingerprint, and the
+# API address of each of its three files. NULL when GitHub cannot be reached.
+course_assets <- function(token = github_token()) {
+  if (!nzchar(token)) return(NULL)
+  r <- curl::curl_fetch_memory(sprintf("https://api.github.com/repos/%s/releases/tags/data", course_data_repo),
+                               handle = github_handle(token))
+  assets <- jsonlite::fromJSON(rawToChar(r$content), simplifyVector = FALSE)$assets
+  files <- vapply(assets, `[[`, "", "name")
+  urls <- stats::setNames(vapply(assets, `[[`, "", "url"), files)
+  sizes <- stats::setNames(vapply(assets, function(a) as.numeric(a$size), 0), files)
+  stems <- sub("\\.parquet$", "", grep("-[0-9a-f]{10}\\.parquet$", files, value = TRUE))
+  stems <- stems[paste0(stems, ".xml") %in% files & paste0(stems, ".json") %in% files]
+  if (!length(stems)) return(NULL)
+  data.frame(stem = stems, name = sub("-[0-9a-f]{10}$", "", stems), hash = sub("^.*-", "", stems),
+             parquet = urls[paste0(stems, ".parquet")], xml = urls[paste0(stems, ".xml")],
+             json = urls[paste0(stems, ".json")], size = sizes[paste0(stems, ".parquet")],
+             row.names = NULL, stringsAsFactors = FALSE)
+}
+
+# Saves the course's copy of the extract with this fingerprint in `dir` under
+# `name`; NULL when the course has none. The .json comes last, so an
+# unfinished download never passes for a saved copy. While it runs,
+# <name>.fetching holds its process id: if a fetch already running
+# (ipums_preload() at codespace start) is saving it, this waits for that one
+# instead of downloading it twice.
+course_copy <- function(name, hash, dir, assets = course_assets(), quiet = FALSE) {
+  mark <- file.path(dir, paste0(name, ".fetching"))
+  fetching <- function() {
+    pid <- suppressWarnings(as.integer(tryCatch(readLines(mark, n = 1, warn = FALSE), error = function(e) NA)))
+    !is.na(pid) && pid != Sys.getpid() && file.exists(sprintf("/proc/%d", pid))
+  }
+  if (fetching()) {
+    if (!quiet) message("The course's copy of '", name, "' is already downloading; waiting for it.")
+    while (fetching()) Sys.sleep(2)
+    if (saved_copy(dir, name, hash)) return(report_copy(dir, name, quiet))
+  }
+  if (is.null(assets)) return(NULL)
+  a <- assets[assets$hash == hash, , drop = FALSE]
+  if (!nrow(a)) return(NULL)
+  a <- a[1, ]
+  token <- github_token()
+  get <- function(url, dest) curl::curl_download(url, dest, quiet = TRUE,
+                                                 handle = github_handle(token, "application/octet-stream"))
+  if (!quiet) message("Downloading the course's copy of IPUMS extract '", name, "' (", human_size(a$size), ").")
+  pq <- file.path(dir, paste0(name, ".parquet"))
+  part <- paste0(pq, ".part")
+  meta <- file.path(dir, paste0(name, ".json"))
+  writeLines(as.character(Sys.getpid()), mark)
+  on.exit(unlink(c(mark, part, paste0(meta, ".part"))), add = TRUE)
+  unlink(meta)
+  get(a$parquet, part)
+  get(a$xml, file.path(dir, paste0(name, ".xml")))
+  get(a$json, paste0(meta, ".part"))
+  file.rename(part, pq)
+  file.rename(paste0(meta, ".part"), meta)
+  if (!saved_copy(dir, name, hash)) return(NULL)
+  report_copy(dir, name, quiet)
+}
+
+report_copy <- function(dir, name, quiet) {
+  pq <- file.path(dir, paste0(name, ".parquet"))
+  rows <- jsonlite::read_json(file.path(dir, paste0(name, ".json")))$rows
+  if (!quiet) message(sprintf("IPUMS extract '%s': %s rows, %s on disk in %s",
+                              name, format(rows, big.mark = ","), human_size(file.size(pq)), pq))
+  invisible(pq)
+}
+
+#' Fetch the course's prepared IPUMS extracts into a project's data folder.
+#'
+#' Every extract the course has prepared is downloaded into `dir`, so a lab's
+#' `ipums_get()` finds it already there. An extract already saved under its
+#' name is left as it is. A codespace runs this in the background each time
+#' it starts.
+#' @param dir The folder; by default, in a codespace, data/ipums in the
+#'   codespace's own repository.
+#' @return The names fetched, invisibly.
+#' @export
+ipums_preload <- function(dir = NULL) {
+  if (is.null(dir)) {
+    if (!in_codespace()) stop("Give the folder, for example ipums_preload(\"data/ipums\").", call. = FALSE)
+    dir <- file.path("/workspaces", Sys.getenv("RepositoryName"), "data", "ipums")
+  }
+  assets <- course_assets()
+  if (is.null(assets)) return(invisible(character()))
+  dir <- ipums_dir(dir)
+  got <- character()
+  for (i in seq_len(nrow(assets))) {
+    name <- assets$name[i]
+    if (file.exists(file.path(dir, paste0(name, ".parquet")))) next
+    r <- tryCatch(course_copy(name, assets$hash[i], dir, assets), error = function(e) {
+      message(name, ": ", conditionMessage(e))
+      NULL
+    })
+    if (!is.null(r)) got <- c(got, name)
+  }
+  invisible(got)
+}
+
+# Starts ipums_preload() in its own process, so the console never waits on it.
+ipums_preload_start <- function() {
+  if (!in_codespace() || !nzchar(Sys.which("setsid"))) return(invisible())
+  system2("setsid", c("-f", rscript_path(), "-e", shQuote("ppol6818::ipums_preload()")),
+          stdout = "/tmp/ppol6818-preload.log", stderr = "/tmp/ppol6818-preload.log", wait = FALSE)
+  invisible()
 }
 
 #' Read an IPUMS extract saved by ipums_get(), only the columns and rows you need.
