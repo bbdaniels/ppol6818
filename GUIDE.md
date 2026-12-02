@@ -79,6 +79,8 @@ GitHub deletes a codespace after 30 days unused, so push your work to GitHub bef
 
 Click in the message box at the bottom of the agent panel, type your request, and press Enter. When the agent asks to change a file or run code, read what it will do, then allow it. Ask the agent in plain English to write, run, and check code. It runs its code in your R console, as if you had run it yourself: you see the code and what it prints in the console, and the objects it makes stay in your R session, where you can use them. Figures are saved to files, which you open by clicking them in the file list. The agent reads its instructions from the file `AGENTS.md` in each repository (Claude Code reaches it through `CLAUDE.md`): it writes code and shows you evidence that it worked, and it does not write the prose you submit.
 
+The course collects the conversations you have with Claude Code or Codex in your codespace. The teaching team reads them for two reasons: to comment on how you used the course materials and the agent, and to understand how students work with these tools. They are not graded for content.
+
 ## Data
 
 Your course repositories are private; only the minisite you publish from your pair's repository is public. IPUMS data never goes into a repository, because the IPUMS terms do not allow sharing it: each lab's code downloads the extract through the course's IPUMS account into a `data` folder that Git ignores. Your pair's KoboToolbox forms live in the course's KoboToolbox account, and the agent can create, deploy, and read them for you.
