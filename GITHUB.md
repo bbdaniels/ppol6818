@@ -53,10 +53,10 @@ To update it:
 
 ## Submitting
 
-You hand in your labs and your pair's weekly work and papers on GitHub, not on Canvas. The one exception is the pair-to-pair review in weeks 13 and 14: one of you pastes it into its Canvas assignment. Commit and push your work by the deadline: what is on GitHub at the deadline is your submission, and the course hands it in on Canvas for you. A commit that is not pushed is not on GitHub and is not seen, so after you push, open your repository on GitHub and check that your commit message shows at the top of the file list. Commits after the deadline count toward the next week.
+You hand in your labs and your pair's weekly work and papers on GitHub, not on Canvas. Commit and push your work by the deadline: what is on GitHub at the deadline is your submission, and the course hands it in on Canvas for you. A commit that is not pushed is not on GitHub and is not seen, so after you push, open your repository on GitHub and check that your commit message shows at the top of the file list. Commits after the deadline count toward the next week.
 
-- **Pair work:** after the deadline, a PDF made from what was on GitHub appears on the week's Canvas assignment as each partner's submission, and the teaching team's comments appear on it.
-- **Labs:** after the deadline, the course checks what you pushed, and what the check found appears as a comment on the lab's Canvas assignment: whether `run.R` ran, which answers and notes to look at again, and what to do next.
+- **Pair work:** after the deadline, a PDF made from what was on GitHub (in week 7, your form and codebook as you pushed them) appears on the week's Canvas assignment as each partner's submission, and the teaching team's comments appear on it.
+- **Labs:** after the deadline, the course checks what you pushed (in week 7, the lab you and your partner did in your pair's repository), and what the check found appears as a comment on the lab's Canvas assignment: whether `run.R` ran, which answers and notes to look at again, and what to do next.
 
 ## When something goes wrong
 

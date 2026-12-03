@@ -46,4 +46,33 @@ e <- tryCatch(kobo_delete("x1"), error = conditionMessage)
 stopifnot(grepl("others = TRUE", e), !any(grepl("^DELETE", calls)))
 suppressMessages(kobo_delete("x1", others = TRUE))
 stopifnot(any(calls == "DELETE /api/v2/assets/x1/"))
+
+# A second deploy from the same repository stops before any change, naming
+# the deployed form and its link and pointing to kobo_replace(); a form from
+# another repository, or one not deployed, does not count, and force = TRUE
+# (the teaching team) goes on.
+ws <- tempfile("ws"); dir.create(file.path(ws, "project-ana-ben", ".git"), recursive = TRUE)
+dir.create(file.path(ws, "project-ana-ben", "week-07"))
+xlsx <- file.path(ws, "project-ana-ben", "week-07", "form.xlsx"); invisible(file.create(xlsx))
+listed <- list(list(uid = "a1", name = "Pair survey (ben, project-ana-ben)", deployment_status = "deployed"),
+               list(uid = "a2", name = "Pair survey (cy, project-cy-di)", deployment_status = "deployed"))
+assign("kobo_all", function(...) listed, ns)
+calls <- character()
+assign("kobo_request", function(path, method = "GET", ...) {
+  calls <<- c(calls, paste(method, path))
+  if (method == "GET") list(uid = "a1", name = "Pair survey (ben, project-ana-ben)",
+                            deployment__links = list(url = "https://ee.kobotoolbox.org/x/abcd"))
+  else if (method == "POST" && path == "/api/v2/assets/") list(uid = "new1") else list()
+}, ns)
+unlockBinding("kobo_import", ns); assign("kobo_import", function(uid, path, name) list(), ns)
+e <- tryCatch(kobo_deploy(xlsx, "Pair survey"), error = conditionMessage)
+stopifnot(grepl("Pair survey \\(ben, project-ana-ben\\)", e), grepl("https://ee.kobotoolbox.org/x/abcd", e),
+          grepl("kobo_replace(\"a1\"", e, fixed = TRUE), !any(grepl("^POST", calls)))
+calls <- character()
+f <- kobo_deploy(xlsx, "Pair survey", force = TRUE)
+stopifnot(identical(f$uid, "new1"), any(calls == "POST /api/v2/assets/"))
+listed[[1]]$deployment_status <- "archived"
+calls <- character()
+stopifnot(identical(kobo_deploy(xlsx, "Pair survey")$uid, "new1"))
+unlink(ws, recursive = TRUE)
 cat("kobo tests passed\n")

@@ -155,7 +155,7 @@ kobo_workflows <- list(
   kobo_form(uid)                  One form, with its questions and choices (content).
   kobo_resolve(url)               The form behind a web form link (ee.kobotoolbox.org/...).
   kobo_download_form(uid, path)   Save a form as an XLSForm (.xlsx) to edit.
-  kobo_deploy(path, name)         Upload a NEW XLSForm and make it live, named as yours; returns its web link.
+  kobo_deploy(path, name)         Upload a NEW XLSForm and make it live, named as yours; returns its web link. Once per repository.
   kobo_replace(uid, path)         Replace a live form's XLSForm, keeping its uid and submissions.
   kobo_submissions(uid, ...)      Submissions as a data frame (limit, start, query).
   kobo_export(uid, type, path)    Export all submissions to a CSV or XLS file.
@@ -281,11 +281,17 @@ kobo_import <- function(uid, path, name) {
 #' @param name The form's name; the file name when omitted. The name gets
 #'   "(GitHub user, repository)" added, since the course shares one account;
 #'   the repository is the one that holds `path`.
+#' @param force TRUE to deploy although a form from the same repository is
+#'   already deployed. For the teaching team: a repository deploys its form
+#'   once and changes it with kobo_replace() after that, so that its link and
+#'   responses stay.
 #' @return A list with the form's uid, name, web_link (for respondents) and manage_link.
 #' @export
-kobo_deploy <- function(path, name = tools::file_path_sans_ext(basename(path))) {
+kobo_deploy <- function(path, name = tools::file_path_sans_ext(basename(path)), force = FALSE) {
   if (!file.exists(path)) stop("No file at ", path, call. = FALSE)
-  if (is.null(form_maker(name))) name <- paste(name, kobo_maker(path)$tag)
+  maker <- kobo_maker(path)
+  if (!isTRUE(force)) deployed_once(maker$repo, path)
+  if (is.null(form_maker(name))) name <- paste(name, maker$tag)
   uid <- kobo_request("/api/v2/assets/", "POST", body = list(name = name, asset_type = "survey"))$uid
   # A failed upload would otherwise leave an empty draft form on the account.
   tryCatch(kobo_import(uid, path, name), error = function(e) {
@@ -295,6 +301,20 @@ kobo_deploy <- function(path, name = tools::file_path_sans_ext(basename(path))) 
   kobo_request(paste0("/api/v2/assets/", uid, "/deployment/"), "POST", body = list(active = TRUE))
   a <- kobo_request(paste0("/api/v2/assets/", uid, "/"), query = list(format = "json"))
   list(uid = uid, name = name, web_link = web_link(a), manage_link = paste0(kobo_server(), "/#/forms/", uid))
+}
+
+# Stop when a form made from `repo` is already deployed (Ben, 2026-12-03): a
+# second deploy makes a second form with its own link, and the responses
+# split between the two. The message names the form and says how to change it.
+deployed_once <- function(repo, path) {
+  f <- kobo_forms()
+  from <- vapply(f$name, function(n) (form_maker(n %||% "") %||% list(repo = ""))$repo, "", USE.NAMES = FALSE)
+  f <- f[from == repo & f$deployment_status %in% "deployed", , drop = FALSE]
+  if (!nrow(f)) return(invisible())
+  a <- kobo_request(paste0("/api/v2/assets/", f$uid[1], "/"), query = list(format = "json"))
+  stop(sprintf(paste0("A form from %s is already deployed: \"%s\", %s. Each repository deploys its form once. ",
+                      "To change it, keep its link and its responses with kobo_replace(\"%s\", \"%s\")."),
+               repo, f$name[1], web_link(a), f$uid[1], path), call. = FALSE)
 }
 
 #' Replace a live form's XLSForm, keeping its uid and submissions.
