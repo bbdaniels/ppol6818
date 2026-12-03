@@ -93,14 +93,29 @@ pull_repo <- function(dir) {
 }
 
 # Why a pull failed, read from git's output: "clash" when the pulled work
-# clashes with the student's, "network" when GitHub could not be reached or
-# the sign-in failed, "other" for anything else.
+# clashes with the student's, "access" when GitHub refused the sign-in (it
+# answers a repository the sign-in cannot reach as "not found"), "network"
+# when GitHub could not be reached, "other" for anything else. Access is
+# tested before network because git prefixes a refusal with "unable to
+# access" too.
 pull_cause <- function(detail) {
   has <- function(words) any(vapply(words, grepl, NA, x = detail, fixed = TRUE))
   if (has(c("CONFLICT", "could not apply", "would be overwritten", "Resolve all conflicts"))) return("clash")
-  if (has(c("Could not resolve host", "unable to access", "Authentication failed",
-            "could not read Username", "Connection timed out"))) return("network")
+  if (has(c("returned error: 403", "Authentication failed", "could not read Username",
+            "Repository not found"))) return("access")
+  if (has(c("Could not resolve host", "unable to access", "Connection timed out"))) return("network")
   "other"
+}
+
+# What the student does when GitHub refuses the sign-in. In a codespace the
+# sign-in comes from authorizing the codespace when it was created; on the
+# student's own computer setup signs in to GitHub again.
+access_advice <- function() {
+  if (in_codespace()) paste(
+    "This happens when the codespace was created without clicking Authorize and continue.",
+    "Commit and push your work, delete this codespace at https://github.com/codespaces,",
+    "then open your codespace again from Canvas and click Authorize and continue.")
+  else "Click Course setup in the PPOL 6818 section below the file list, or run ppol6818::setup(), to sign in to GitHub again."
 }
 
 # What to tell the student when pull_repo did not finish cleanly; `whose` is
@@ -113,10 +128,13 @@ pull_problem <- function(r, name, dir, whose) {
   switch(pull_cause(r$detail),
     clash = paste0(name, ": could not bring in ", whose, ", because it clashes with your changes. ",
                    "Nothing was changed. Ask the agent to run `git pull --rebase` in ", dir, " and resolve it with you."),
+    access = paste0(name, ": GitHub refused the sign-in, so ", whose, " could not come in. Nothing was changed. ",
+                    access_advice()),
     network = paste0(name, ": could not reach GitHub to bring in ", whose, ". Nothing was changed. ",
-                     "Check your connection and run setup again in a minute."),
+                     "Check your connection, then in a minute click Course setup in the PPOL 6818 section below the file list, ",
+                     "or run ppol6818::setup()."),
     paste0(name, ": could not bring in ", whose, ". Nothing was changed. ",
-           "Ask the agent to run `git pull --rebase` in ", dir, " and explain the error with you."))
+           "Ask the agent to run `git pull --rebase` in ", dir, " and explain the error to you."))
 }
 
 codespace_repo <- function() {
@@ -148,9 +166,7 @@ sync_codespace <- function() {
       if (r$status == 0) out$cloned <- proj
       else out$problems <- c(out$problems, paste0(
         "Your pair's repository, ", proj, ", could not be opened in this codespace. ",
-        "This happens when the codespace was created without clicking Authorize and continue. ",
-        "Commit and push your work, delete this codespace at https://github.com/codespaces, ",
-        "then open your codespace again from Canvas and click Authorize and continue."))
+        access_advice()))
     } else {
       r <- pull_repo(dest)
       if (r$ok) out$pulled <- c(out$pulled, proj)

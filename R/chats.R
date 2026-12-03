@@ -302,8 +302,10 @@ code_block <- function(s) {
 # a session id and a file path stay).
 redact_secrets <- function(x) {
   r <- "[redacted]"
+  # Only a value of 16 characters or more: a short one (a placeholder such as
+  # "test") would eat ordinary words.
   for (v in Sys.getenv(c("KOBO_API_TOKEN", "IPUMS_API_KEY", "GITHUB_TOKEN", "GH_TOKEN")))
-    if (nzchar(v)) x <- gsub(v, r, x, fixed = TRUE)
+    if (nchar(v) >= 16) x <- gsub(v, r, x, fixed = TRUE)
   known <- c("sk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}", "\\bgh[pousr]_[A-Za-z0-9]{20,}",
              "\\bgithub_pat_[A-Za-z0-9_]{20,}", "\\bxox[abprs]-[A-Za-z0-9-]{10,}",
              "\\bAKIA[0-9A-Z]{16}\\b", "\\bAIza[0-9A-Za-z_-]{30,}",

@@ -191,14 +191,17 @@ github_handle <- function(token, accept = "application/vnd.github+json") {
 }
 
 # The course's copies, one row per extract: its name, fingerprint, and the
-# API address of each of its three files. NULL when GitHub cannot be reached.
+# API address of each of its three files. NULL when GitHub cannot be reached
+# or does not answer with the release (an error page, for instance).
 course_assets <- function(token = github_token()) {
   if (!nzchar(token)) return(NULL)
   r <- tryCatch(curl::curl_fetch_memory(sprintf("https://api.github.com/repos/%s/releases/tags/data", course_data_repo),
                                         handle = github_handle(token)),
                 error = function(e) NULL)
-  if (is.null(r)) return(NULL)
-  assets <- jsonlite::fromJSON(rawToChar(r$content), simplifyVector = FALSE)$assets
+  if (is.null(r) || r$status_code != 200) return(NULL)
+  assets <- tryCatch(jsonlite::fromJSON(rawToChar(r$content), simplifyVector = FALSE)$assets,
+                     error = function(e) NULL)
+  if (!is.list(assets) || !length(assets)) return(NULL)
   files <- vapply(assets, `[[`, "", "name")
   urls <- stats::setNames(vapply(assets, `[[`, "", "url"), files)
   sizes <- stats::setNames(vapply(assets, function(a) as.numeric(a$size), 0), files)
@@ -261,13 +264,15 @@ course_copy <- function(name, hash, dir, assets = course_assets(), quiet = FALSE
 
 # The start time of a process (field 22 of /proc/<pid>/stat, counted after
 # the last ")" so that a process name with spaces does not shift the
-# fields); NA where there is no /proc, as on a Mac or Windows computer.
+# fields); NA where there is no /proc, as on a Mac or Windows computer, and
+# for a process that has ended but not been collected (state Z, field 3),
+# which will never finish its download.
 proc_start <- function(pid) {
   s <- tryCatch(readLines(sprintf("/proc/%s/stat", pid), n = 1, warn = FALSE),
                 warning = function(w) character(), error = function(e) character())
   if (!length(s)) return(NA_character_)
   f <- strsplit(trimws(sub("^.*\\)", "", s)), " +")[[1]]
-  if (length(f) >= 20) f[20] else NA_character_
+  if (length(f) >= 20 && f[1] != "Z") f[20] else NA_character_
 }
 
 report_copy <- function(dir, name, quiet) {

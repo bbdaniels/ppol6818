@@ -1,6 +1,7 @@
 # Tests the steps build_site() takes before Quarto renders: reading the
 # pages from _quarto.yml, finding the exhibits a page shows, stopping on a
-# missing one, and pulling a partner's work without losing local work.
+# missing one, and pulling a partner's work without losing local work;
+# also how the lab check prints its answers.
 # Needs git; not Quarto. Run with Rscript tests/site.R once the package is
 # installed. The full build (the PDFs and their pages) is tested against the
 # pair template, not here.
@@ -96,15 +97,52 @@ r <- ns$pull_repo(A)
 stopifnot(!r$ok, r$stash, r$clash == "exhibits/week02.png")
 stopifnot(grepl("Git kept your changes safe in its stash", ns$pull_problem(r, "A", A, "your partner's latest work"), fixed = TRUE))
 
-# A failed pull is told by its cause in git's output: a clash, GitHub out of
-# reach, or anything else.
+# A failed pull is told by its cause in git's output: a clash, GitHub
+# refusing the sign-in, GitHub out of reach, or anything else.
 failed <- function(detail) list(ok = FALSE, stash = FALSE, detail = detail, clash = "")
 says <- function(detail, pattern) stopifnot(grepl(pattern, ns$pull_problem(failed(detail), "A", A, "your partner's latest work"), fixed = TRUE))
 says("error: could not apply 1a2b3c4... B2\nCONFLICT (content): Merge conflict in exhibits/week02.png", "because it clashes with your changes")
 says("fatal: unable to access 'https://github.com/x/y.git/': Could not resolve host: github.com", "could not reach GitHub")
-says("fatal: could not read Username for 'https://github.com': terminal prompts disabled", "could not reach GitHub")
-says("fatal: refusing to merge unrelated histories", "explain the error with you")
+says("fatal: unable to access 'https://github.com/x/y.git/': Could not resolve host: github.com",
+     "click Course setup in the PPOL 6818 section below the file list, or run ppol6818::setup()")
+denied <- c("fatal: unable to access 'https://github.com/x/y.git/': The requested URL returned error: 403",
+            "remote: Invalid username or token.\nfatal: Authentication failed for 'https://github.com/x/y.git/'",
+            "fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+            "remote: Repository not found.\nfatal: repository 'https://github.com/x/y.git/' not found")
+for (d in denied) stopifnot(ns$pull_cause(d) == "access")
+says(denied[1], "GitHub refused the sign-in")
+says(denied[1], "or run ppol6818::setup(), to sign in to GitHub again")
+Sys.setenv(CODESPACES = "true")
+says(denied[3], "click Authorize and continue")
+Sys.unsetenv("CODESPACES")
+says("fatal: refusing to merge unrelated histories", "explain the error to you")
 stopifnot(!grepl("clashes", ns$pull_problem(failed("fatal: refusing to merge unrelated histories"), "A", A, "x"), fixed = TRUE))
+
+# The build's pull reads the cause the same way: GitHub out of reach (here a
+# port nothing listens on), or anything else (here no repository at all).
+git(A, "reset", "-q", "--hard", "origin/main"); git(A, "stash", "clear")
+url <- git(A, "remote", "get-url", "origin")
+git(A, "remote", "set-url", "origin", "http://127.0.0.1:9/x.git")
+stops_with(ns$pull_partner(A), "Could not reach GitHub to bring in your partner's latest work")
+git(A, "remote", "set-url", "origin", file.path(tmp, "no-such-repository"))
+stops_with(ns$pull_partner(A), "Ask the agent to explain the error to you.")
+git(A, "remote", "set-url", "origin", trimws(url))
+
+# The lab check prints a count as a whole number, never as 1e+05, a count
+# that is not whole in full, and a count's gap as a signed whole number.
+lab <- file.path(tmp, "lab", "week-02"); dir.create(lab, recursive = TRUE)
+writeLines("## What I found\n\nMine.", file.path(lab, "notes.md"))
+utils::write.csv(data.frame(id = c("people", "insured", "rate"), description = c("People", "Insured", "Rate"),
+                            kind = "public", target = c(1e5, 25207, 0.5), tolerance = c(0, 0, 0.1)),
+                 file.path(lab, "answers-spec.csv"), row.names = FALSE)
+out <- capture.output(ppol6818::lab_answers(2, people = 1e5, insured = 25207.4, rate = 0.52, dir = lab))
+cat(out, sep = "\n")
+line <- function(id) out[grepl(paste0("^  ", id, " "), out)]
+stopifnot(grepl("PASS +100000 \\(target 100000, within 0\\)", line("people")),
+          grepl("25207.4 is +0.4 from the target 25207 (margin 0)", line("insured"), fixed = TRUE),
+          !any(grepl("e\\+0", out)))
+out <- capture.output(ppol6818::lab_answers(2, people = 100003, insured = 25207, rate = 0.52, dir = lab))
+stopifnot(grepl("100003 is +3 from the target 100000 (margin 0)", line("people"), fixed = TRUE))
 
 setwd(owd)
 unlink(tmp, recursive = TRUE)

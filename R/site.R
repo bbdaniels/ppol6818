@@ -43,13 +43,16 @@ pull_partner <- function(dir = ".") {
     stop("Your partner's latest work is in, but it clashes with changes you had not committed",
          if (nzchar(r$clash)) paste0(", in ", r$clash), ". ",
          "Git kept your changes safe in its stash. Ask the agent to resolve the clash with you, then build again.", call. = FALSE)
-  if (!r$ok) {
-    if (grepl("conflict|could not apply", r$detail, ignore.case = TRUE))
-      stop("Your partner's latest work clashes with your changes, so the build stopped. Nothing was changed. ",
-           "Ask the agent to run `git pull --rebase` and resolve it with you, then build again.", call. = FALSE)
-    stop("Could not bring in your partner's latest work, so the build stopped. Git said:\n", r$detail,
-         "\nCheck your connection and build again.", call. = FALSE)
-  }
+  if (!r$ok)
+    stop(switch(pull_cause(r$detail),
+      clash = paste("Your partner's latest work clashes with your changes, so the build stopped. Nothing was changed.",
+                    "Ask the agent to run `git pull --rebase` and resolve it with you, then build again."),
+      access = paste("GitHub refused the sign-in, so your partner's latest work could not come in and the build stopped.",
+                     "Nothing was changed.", access_advice()),
+      network = paste("Could not reach GitHub to bring in your partner's latest work, so the build stopped.",
+                      "Nothing was changed. Check your connection and build again."),
+      paste0("Could not bring in your partner's latest work, so the build stopped. Nothing was changed. Git said:\n", r$detail,
+             "\nAsk the agent to explain the error to you.")), call. = FALSE)
   invisible(TRUE)
 }
 

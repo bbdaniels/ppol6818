@@ -105,6 +105,9 @@ stopifnot(ppol6818:::redact_secrets(paste("curl -H 'Authorization: Token", kobo_
 old <- Sys.getenv("KOBO_API_TOKEN", unset = NA)
 Sys.setenv(KOBO_API_TOKEN = kobo_key)
 stopifnot(ppol6818:::redact_secrets(paste0("key(", kobo_key, ")")) == "key([redacted])")
+# A short value, such as a placeholder, is not replaced: it would eat ordinary words.
+Sys.setenv(KOBO_API_TOKEN = "test")
+stopifnot(ppol6818:::redact_secrets("The test passed.") == "The test passed.")
 if (is.na(old)) Sys.unsetenv("KOBO_API_TOKEN") else Sys.setenv(KOBO_API_TOKEN = old)
 commit_name <- "9dd571c0a1b2c3d4e5f60718293a4b5c6d7e8f90"
 stopifnot(ppol6818:::redact_secrets(paste("Fixed in commit", commit_name)) == paste("Fixed in commit", commit_name))
