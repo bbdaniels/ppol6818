@@ -294,17 +294,21 @@ code_block <- function(s) {
   c(f, s, f)
 }
 
-# Anything that looks like a secret becomes [redacted]: known key and token
-# forms; a value given to a name that says key, token, secret or password;
+# Anything that looks like a secret becomes [redacted]: the values of this
+# session's own keys (KoboToolbox, IPUMS, GitHub), in whatever form they
+# appear; known key and token forms, including an "Authorization: Token"
+# header; a value given to a name that says key, token, secret or password;
 # and a long unbroken hex or base64 string (a 40-character git commit name,
 # a session id and a file path stay).
 redact_secrets <- function(x) {
   r <- "[redacted]"
+  for (v in Sys.getenv(c("KOBO_API_TOKEN", "IPUMS_API_KEY", "GITHUB_TOKEN", "GH_TOKEN")))
+    if (nzchar(v)) x <- gsub(v, r, x, fixed = TRUE)
   known <- c("sk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}", "\\bgh[pousr]_[A-Za-z0-9]{20,}",
              "\\bgithub_pat_[A-Za-z0-9_]{20,}", "\\bxox[abprs]-[A-Za-z0-9-]{10,}",
              "\\bAKIA[0-9A-Z]{16}\\b", "\\bAIza[0-9A-Za-z_-]{30,}",
              "\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}",
-             "(?i)(?<=bearer )[A-Za-z0-9._~+/=-]{12,}")
+             "(?i)(?<=bearer )[A-Za-z0-9._~+/=-]{12,}", "(?i)(?<=\\btoken )[A-Za-z0-9]{20,}")
   for (p in known) x <- gsub(p, r, x, perl = TRUE)
   x <- gsub(paste0("(?i)(\\b[A-Za-z0-9_]*(?:key|token|secret|passw(?:or)?d|pwd|credential)[A-Za-z0-9_]*",
                    "[\"']?\\s*(?:=|:|<-)\\s*[\"']?)(?!\\[redacted\\])[A-Za-z0-9+/_.~=-]{12,}"),

@@ -59,8 +59,11 @@ lab_answers <- function(week, ..., dir = NULL) {
     } else if (spec$kind[i] == "public") {
       gap <- v - spec$target[i]
       status[i] <- if (abs(gap) <= spec$tolerance[i]) "PASS" else "CHECK"
-      detail <- if (status[i] == "PASS") sprintf("%.2f (published %.1f, within %.1f)", v, spec$target[i], spec$tolerance[i])
-                else sprintf("%.2f is %+.2f from the published %.1f (margin %.1f)", v, gap, spec$target[i], spec$tolerance[i])
+      # A count (tolerance 0) prints as a whole number; a rate keeps decimals.
+      f <- function(x) if (spec$tolerance[i] == 0) format(round(x)) else sprintf("%.1f", x)
+      v_fmt <- if (spec$tolerance[i] == 0) format(round(v)) else sprintf("%.2f", v)
+      detail <- if (status[i] == "PASS") sprintf("%s (target %s, within %s)", v_fmt, f(spec$target[i]), f(spec$tolerance[i]))
+                else sprintf("%s is %+.2f from the target %s (margin %s)", v_fmt, gap, f(spec$target[i]), f(spec$tolerance[i]))
     } else {
       status[i] <- "recorded"; detail <- sprintf("%.3f", v)
     }

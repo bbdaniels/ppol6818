@@ -214,14 +214,22 @@ course_assets <- function(token = github_token()) {
 # Saves the course's copy of the extract with this fingerprint in `dir` under
 # `name`; NULL when the course has none. The .json comes last, so an
 # unfinished download never passes for a saved copy. While it runs,
-# <name>.fetching holds its process id: if a fetch already running
-# (ipums_preload() at codespace start) is saving it, this waits for that one
-# instead of downloading it twice.
+# <name>.fetching holds its process id and that process's start time: if a
+# fetch already running (ipums_preload() at codespace start) is saving it,
+# this waits for that one instead of downloading it twice. A mark left by a
+# download that was killed (a codespace stopped mid-download) is stale: after
+# a restart its process id may belong to another process, but the start time
+# no longer matches, so the mark is deleted and the download goes ahead.
 course_copy <- function(name, hash, dir, assets = course_assets(), quiet = FALSE) {
   mark <- file.path(dir, paste0(name, ".fetching"))
   fetching <- function() {
-    pid <- suppressWarnings(as.integer(tryCatch(readLines(mark, n = 1, warn = FALSE), error = function(e) NA)))
-    !is.na(pid) && pid != Sys.getpid() && file.exists(sprintf("/proc/%d", pid))
+    if (!file.exists(mark)) return(FALSE)
+    m <- suppressWarnings(tryCatch(readLines(mark, n = 2, warn = FALSE), error = function(e) character()))
+    pid <- suppressWarnings(as.integer(m[1]))
+    start <- if (!is.na(pid)) proc_start(pid) else NA_character_
+    live <- length(m) == 2 && !is.na(pid) && pid != Sys.getpid() && !is.na(start) && identical(start, m[2])
+    if (!live) unlink(mark)
+    live
   }
   if (fetching()) {
     if (!quiet) message("The course's copy of '", name, "' is already downloading; waiting for it.")
@@ -239,7 +247,7 @@ course_copy <- function(name, hash, dir, assets = course_assets(), quiet = FALSE
   pq <- file.path(dir, paste0(name, ".parquet"))
   part <- paste0(pq, ".part")
   meta <- file.path(dir, paste0(name, ".json"))
-  writeLines(as.character(Sys.getpid()), mark)
+  writeLines(c(as.character(Sys.getpid()), proc_start("self")), mark)
   on.exit(unlink(c(mark, part, paste0(meta, ".part"))), add = TRUE)
   unlink(meta)
   get(a$parquet, part)
@@ -249,6 +257,17 @@ course_copy <- function(name, hash, dir, assets = course_assets(), quiet = FALSE
   file.rename(paste0(meta, ".part"), meta)
   if (!saved_copy(dir, name, hash)) return(NULL)
   report_copy(dir, name, quiet)
+}
+
+# The start time of a process (field 22 of /proc/<pid>/stat, counted after
+# the last ")" so that a process name with spaces does not shift the
+# fields); NA where there is no /proc, as on a Mac or Windows computer.
+proc_start <- function(pid) {
+  s <- tryCatch(readLines(sprintf("/proc/%s/stat", pid), n = 1, warn = FALSE),
+                warning = function(w) character(), error = function(e) character())
+  if (!length(s)) return(NA_character_)
+  f <- strsplit(trimws(sub("^.*\\)", "", s)), " +")[[1]]
+  if (length(f) >= 20) f[20] else NA_character_
 }
 
 report_copy <- function(dir, name, quiet) {

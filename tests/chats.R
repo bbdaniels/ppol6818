@@ -97,6 +97,18 @@ for (s in c("Count the rows. My key is IPUMS_API_KEY=[redacted]", "(Open in the 
             "### Student, 2026-12-02 10:00:01 UTC", "### Tool call: Edit, 2026-12-02 10:00:05 UTC", "### Codex, 2026-12-02 11:00:06 UTC"))
   if (!any(txt == s)) stop("missing line: ", s)
 
+# A KoboToolbox key in an "Authorization: Token" header is redacted, and so is
+# the session's own key wherever it appears; a 40-character commit name stays.
+kobo_key <- "0123456789abcdef0123456789abcdef01234567"
+stopifnot(ppol6818:::redact_secrets(paste("curl -H 'Authorization: Token", kobo_key, "'")) ==
+            "curl -H 'Authorization: Token [redacted] '")
+old <- Sys.getenv("KOBO_API_TOKEN", unset = NA)
+Sys.setenv(KOBO_API_TOKEN = kobo_key)
+stopifnot(ppol6818:::redact_secrets(paste0("key(", kobo_key, ")")) == "key([redacted])")
+if (is.na(old)) Sys.unsetenv("KOBO_API_TOKEN") else Sys.setenv(KOBO_API_TOKEN = old)
+commit_name <- "9dd571c0a1b2c3d4e5f60718293a4b5c6d7e8f90"
+stopifnot(ppol6818:::redact_secrets(paste("Fixed in commit", commit_name)) == paste("Fixed in commit", commit_name))
+
 # A rerun, and a rerun after the session file is touched, change nothing.
 before <- tools::md5sum(file.path(repo, "chats", want))
 capture_chats(repo, home = home)
