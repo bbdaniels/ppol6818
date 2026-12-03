@@ -180,6 +180,7 @@ build_site <- function(path = ".", pull = TRUE) {
   check_papers(inputs)
   file.create(file.path("docs", ".nojekyll"))  # GitHub Pages serves the files as they are
   site <- sub("^https://github.com/([^/]+)/(.+)$", "https://\\1.github.io/\\2/", repo_url())
-  message("Built docs/. After you commit and push it, the minisite is at ", site, " within a few minutes.")
+  message("Built docs/. After you commit and push it, the minisite ",
+          if (nzchar(site)) paste0("is at ", site) else "updates", " within a few minutes.")
   invisible(site)
 }
