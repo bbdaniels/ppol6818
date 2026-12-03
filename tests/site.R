@@ -96,6 +96,16 @@ r <- ns$pull_repo(A)
 stopifnot(!r$ok, r$stash, r$clash == "exhibits/week02.png")
 stopifnot(grepl("Git kept your changes safe in its stash", ns$pull_problem(r, "A", A, "your partner's latest work"), fixed = TRUE))
 
+# A failed pull is told by its cause in git's output: a clash, GitHub out of
+# reach, or anything else.
+failed <- function(detail) list(ok = FALSE, stash = FALSE, detail = detail, clash = "")
+says <- function(detail, pattern) stopifnot(grepl(pattern, ns$pull_problem(failed(detail), "A", A, "your partner's latest work"), fixed = TRUE))
+says("error: could not apply 1a2b3c4... B2\nCONFLICT (content): Merge conflict in exhibits/week02.png", "because it clashes with your changes")
+says("fatal: unable to access 'https://github.com/x/y.git/': Could not resolve host: github.com", "could not reach GitHub")
+says("fatal: could not read Username for 'https://github.com': terminal prompts disabled", "could not reach GitHub")
+says("fatal: refusing to merge unrelated histories", "explain the error with you")
+stopifnot(!grepl("clashes", ns$pull_problem(failed("fatal: refusing to merge unrelated histories"), "A", A, "x"), fixed = TRUE))
+
 setwd(owd)
 unlink(tmp, recursive = TRUE)
 cat("Site tests passed\n")

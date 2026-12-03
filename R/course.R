@@ -92,6 +92,17 @@ pull_repo <- function(dir) {
   list(ok = TRUE, stash = FALSE, detail = "", clash = "")
 }
 
+# Why a pull failed, read from git's output: "clash" when the pulled work
+# clashes with the student's, "network" when GitHub could not be reached or
+# the sign-in failed, "other" for anything else.
+pull_cause <- function(detail) {
+  has <- function(words) any(vapply(words, grepl, NA, x = detail, fixed = TRUE))
+  if (has(c("CONFLICT", "could not apply", "would be overwritten", "Resolve all conflicts"))) return("clash")
+  if (has(c("Could not resolve host", "unable to access", "Authentication failed",
+            "could not read Username", "Connection timed out"))) return("network")
+  "other"
+}
+
 # What to tell the student when pull_repo did not finish cleanly; `whose` is
 # "the latest course files" or "your partner's latest work".
 pull_problem <- function(r, name, dir, whose) {
@@ -99,8 +110,13 @@ pull_problem <- function(r, name, dir, whose) {
     return(paste0(name, ": ", whose, " is in, but it clashes with changes you had not committed",
                   if (nzchar(r$clash)) paste0(", in ", r$clash), ". Git kept your changes safe in its stash. ",
                   "Ask the agent to resolve the clash with you in ", dir, "."))
-  paste0(name, ": could not bring in ", whose, ", because it clashes with your changes. ",
-         "Nothing was changed. Ask the agent to run `git pull --rebase` in ", dir, " and resolve it with you.")
+  switch(pull_cause(r$detail),
+    clash = paste0(name, ": could not bring in ", whose, ", because it clashes with your changes. ",
+                   "Nothing was changed. Ask the agent to run `git pull --rebase` in ", dir, " and resolve it with you."),
+    network = paste0(name, ": could not reach GitHub to bring in ", whose, ". Nothing was changed. ",
+                     "Check your connection and run setup again in a minute."),
+    paste0(name, ": could not bring in ", whose, ". Nothing was changed. ",
+           "Ask the agent to run `git pull --rebase` in ", dir, " and explain the error with you."))
 }
 
 codespace_repo <- function() {

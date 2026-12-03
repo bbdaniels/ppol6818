@@ -194,8 +194,10 @@ github_handle <- function(token, accept = "application/vnd.github+json") {
 # API address of each of its three files. NULL when GitHub cannot be reached.
 course_assets <- function(token = github_token()) {
   if (!nzchar(token)) return(NULL)
-  r <- curl::curl_fetch_memory(sprintf("https://api.github.com/repos/%s/releases/tags/data", course_data_repo),
-                               handle = github_handle(token))
+  r <- tryCatch(curl::curl_fetch_memory(sprintf("https://api.github.com/repos/%s/releases/tags/data", course_data_repo),
+                                        handle = github_handle(token)),
+                error = function(e) NULL)
+  if (is.null(r)) return(NULL)
   assets <- jsonlite::fromJSON(rawToChar(r$content), simplifyVector = FALSE)$assets
   files <- vapply(assets, `[[`, "", "name")
   urls <- stats::setNames(vapply(assets, `[[`, "", "url"), files)

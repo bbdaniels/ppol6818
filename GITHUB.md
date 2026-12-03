@@ -7,7 +7,7 @@ Your labs and your pair's project live in GitHub repositories: folders of files 
 - **Every week:** `lab-<your GitHub username>`, yours alone, for your labs. Each week's lab is a folder in it, `week-01`, `week-02`, and so on; the course adds the week's starter files before class.
 - **From week 2:** `project-pairNN` (for example `project-pair04`), shared with your partner, for your pair's project: your code, your landing page, your slide deck, and your two papers.
 
-Both are private: only you, your partner, and the teaching team can see them. The one public part is your pair's minisite, built from the `docs` folder (below).
+Both are private. Only you and the teaching team can see your lab repository; only you, your partner and the teaching team can see your pair's repository. The one public part is your pair's minisite, built from the `docs` folder (below).
 
 Both open in your one codespace, side by side in the file list on the left. A new repository arrives by itself: each time the R console starts (when you open the codespace), the course brings your repositories up to date and downloads any new one into the codespace. If one does not appear, click **Course setup** in the PPOL 6818 section.
 
