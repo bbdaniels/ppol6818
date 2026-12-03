@@ -1,1 +1,4 @@
-{"version": "2.7.1", "note": "Co-typing now starts by itself when your pair folder arrives; no reload needed."}
+{
+  "version": "2.7.2",
+  "note": "Co-typing with your partner now merges changes from agents and git pull, with a Restore button if anything looks wrong."
+}
