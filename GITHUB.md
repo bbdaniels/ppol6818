@@ -5,9 +5,9 @@ Your labs and your pair's project live in GitHub repositories: folders of files 
 ## Your repositories
 
 - **Every week:** `lab-<your GitHub username>`, yours alone, for your labs. Each week's lab is a folder in it, `week-01`, `week-02`, and so on; the course adds the week's starter files before class.
-- **From week 2:** `project-pairNN` (for example `project-pair04`), shared with your partner, for your pair's project: your code, your landing page, your slide deck, and your two papers.
+- **From week 2:** `project-pairNN` (for example `project-pair04`), shared with your partner, for your pair's project: your code, your landing page, your slides, and your two papers.
 
-Both are private. Only you and the teaching team can see your lab repository; only you, your partner and the teaching team can see your pair's repository. The one public part is your pair's minisite, built from the `docs` folder (below).
+Both are private. Only you and the teaching team can see your lab repository; only you, your partner and the teaching team can see your pair's repository. Your pair's minisite, built from the `docs` folder (below), is seen only within the course.
 
 Both open in your one codespace, side by side in the file list on the left. A new repository arrives by itself: each time the R console starts (when you open the codespace), the course brings your repositories up to date and downloads any new one into the codespace. If one does not appear, click **Course setup** in the PPOL 6818 section.
 
@@ -30,7 +30,7 @@ You share one repository. Pull before you start, and push when you stop. Small, 
 
 - **Push refused** ("Updates were rejected"): your partner pushed first. Click **Sync Changes** again, which pulls first.
 - **Pull reports a conflict:** you both changed the same lines of one file. VS Code marks the file with a **!** in Source Control and shows both versions in it, with **Accept Current Change** and **Accept Incoming Change** above each. You and your partner decide which text stays, save, stage the file, commit, and push. Ask the agent to help if you are unsure.
-- Agree who edits which file when you work at the same time, above all `index.qmd` and `deck.qmd`.
+- Agree who edits which file when you work at the same time, above all `index.qmd` and the week's slide file.
 
 ## What never goes into a repository
 
@@ -38,13 +38,13 @@ Data. Your IPUMS extract and anything downloaded or derived from it stay in the 
 
 ## Your minisite
 
-From week 2 your pair publishes a minisite: a landing page (`index.qmd`), a slide deck (`deck.qmd`, built as a PDF) with a table slide and a figure slide in most weeks, and a page for each of your two papers. Every sentence on them is your own; the agent writes the code that makes the figures and tables, which it saves into the `exhibits` folder. Only aggregate tables and figures go in `exhibits`, never rows of data, because the minisite is public. To see a figure, click it in the file list.
+From week 2 your pair builds a minisite: a landing page (`index.qmd`), your slides (one file a week in `slides`, `slides/week-02.qmd` and on, each built as a PDF, with a table slide and a figure slide in most weeks), and a page for each of your two papers (in `papers`). The course adds each week's slide file and script to your repository as the week opens, and each paper in its week. Every sentence on them is your own, every note under a table or figure included; the agent writes the code that makes the figures and tables, in `run.R` and the scripts in `R`, which saves them into the `exhibits` folder. Only aggregate tables and figures go in `exhibits`, never rows of data, because the IPUMS terms do not allow sharing the data. To see a figure, click it in the file list.
 
-To publish it:
+To update it:
 
-1. Click **Build minisite** in the PPOL 6818 section. It first pulls your partner's latest pushed work, then builds the site into the `docs` folder, and stops if a figure or table the pages show is missing. Click `docs/deck.pdf` in the file list to check the deck.
+1. Click **Build minisite** in the PPOL 6818 section. It first pulls your partner's latest pushed work, then builds the site into the `docs` folder, and stops if a figure or table the pages show is missing. Click this week's PDF in `docs/slides` in the file list to check your slides.
 2. Commit everything in `docs` (click **+** beside the `docs` folder to stage it all), and push.
-3. A few minutes later the site is live at `https://ppol-6818-2027.github.io/project-pairNN/`, with your pair's number. Open it in a private browser window and check that your changes are there; if not, wait a minute and reload. What that window shows is what the teaching team sees.
+3. A few minutes later the site is at `https://ppol-6818-2027.github.io/project-pairNN/`, with your pair's number. Open it and check that your changes are there; if not, wait a minute and reload. What it shows is what the teaching team sees.
 
 ## Finding your links
 

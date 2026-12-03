@@ -71,7 +71,7 @@ GitHub deletes a codespace after 30 days unused, so push your work to GitHub bef
 
 ## The window
 
-- **Left: your files.** Both course repositories, your lab repository and later your pair's, are in one list. Click a file to open it: R scripts and Markdown open as text, figures (`.png`) as pictures and PDFs (your deck and papers) in a viewer. An open figure or PDF redraws by itself when your code saves it again. Below the files, the **PPOL 6818** section holds the course buttons: **Course setup**, **Build minisite**, and **Check**.
+- **Left: your files.** Both course repositories, your lab repository and later your pair's, are in one list. Click a file to open it: R scripts and Markdown open as text, figures (`.png`) as pictures and PDFs (your slides and papers) in a viewer. An open figure or PDF redraws by itself when your code saves it again. Below the files, the **PPOL 6818** section holds the course buttons: **Course setup**, **Build minisite**, and **Check**.
 - **Middle: the editor and the R console.** The R console is a terminal running R, in your lab repository. Select lines in a script and press Cmd+Enter (Ctrl+Enter on Windows) to run them there, or type in it directly.
 - **Right: the agent.** Claude Code, with Codex as its second tab.
 
@@ -83,4 +83,4 @@ The course collects the conversations you have with Claude Code or Codex in your
 
 ## Data
 
-Your course repositories are private; only the minisite you publish from your pair's repository is public. IPUMS data never goes into a repository, because the IPUMS terms do not allow sharing it: each lab's code downloads the extract through the course's IPUMS account into a `data` folder that Git ignores. Your pair's KoboToolbox forms live in the course's KoboToolbox account, and the agent can create, deploy, and read them for you.
+Your course repositories are private, and your pair's minisite is seen only within the course. IPUMS data never goes into a repository, because the IPUMS terms do not allow sharing it: each lab's code downloads the extract through the course's IPUMS account into a `data` folder that Git ignores. Your pair's KoboToolbox forms live in the course's KoboToolbox account, and the agent can create, deploy, and read them for you.

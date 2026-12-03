@@ -22,35 +22,44 @@ Sys.setenv(GIT_AUTHOR_NAME = "Test", GIT_AUTHOR_EMAIL = "test@example.com",
 tmp <- tempfile("site-test-"); dir.create(tmp)
 owd <- setwd(tmp)
 
-# A pair repository in miniature.
-dir.create("midterm/exhibits", recursive = TRUE); dir.create("exhibits")
-writeLines(c("project:", "  type: website", "  render:", "    - index.qmd", "    - midterm/*.qmd", "", "format: html"), "_quarto.yml")
+# A pair repository in miniature, in the weekly layout: slides/ and papers/
+# one folder down, showing exhibits through ../exhibits/.
+dir.create("slides"); dir.create("papers"); dir.create("R"); dir.create("exhibits")
+writeLines(c("project:", "  type: website", "  render:", "    - index.qmd", "    - slides/*.qmd", "    - papers/*.qmd",
+             "", "format: html"), "_quarto.yml")
 writeLines(c("# Plan", "<!-- ![](exhibits/commented.png) -->", "![A figure](exhibits/week02.png)",
              "[a link](https://example.com/x.png) ![remote](https://example.com/y.png)"), "index.qmd")
-writeLines(c("---", "title: x", "---", "![Caption with a [link](https://example.com).](exhibits/figure1.png){#fig-a}",
-             "::: {#tbl-a}", "{{< include exhibits/table1.md >}}", "", "Caption.", ":::",
-             "```", "![](exhibits/in-code.png)", "```", "<!--", "{{< include exhibits/in-comment.md >}}", "-->"), "midterm/midterm.qmd")
-writeLines("# The run file", "midterm/run.R")
+writeLines(c("## Table slide", "::: {layout=\"[50,50]\"}", "- A point.", "", "{{< include ../exhibits/week-04-table1.md >}}", ":::"),
+           "slides/week-04.qmd")
+writeLines(c("---", "title: x", "---", "![Caption with a [link](https://example.com).](../exhibits/week-05-trends.png){#fig-a}",
+             "::: {#tbl-a}", "{{< include ../exhibits/week-04-table1.md >}}", "", "Caption.", ":::",
+             "![](../exhibits/sample.png)",
+             "```", "![](../exhibits/in-code.png)", "```", "<!--", "{{< include ../exhibits/in-comment.md >}}", "-->"), "papers/midterm.qmd")
+writeLines("# Week 4", "R/week-04.R")
 writeLines("x", "exhibits/week02.png")
 
 inputs <- ns$project_inputs()
 cat("pages:", inputs, "\n")
-stopifnot(identical(sort(inputs), c("index.qmd", "midterm/midterm.qmd")))
+stopifnot(identical(sort(inputs), c("index.qmd", "papers/midterm.qmd", "slides/week-04.qmd")))
 stopifnot(identical(ns$exhibit_refs("index.qmd"), "exhibits/week02.png"))
-stopifnot(identical(ns$exhibit_refs("midterm/midterm.qmd"), c("midterm/exhibits/figure1.png", "midterm/exhibits/table1.md")))
-msg <- stops_with(ns$check_exhibits(inputs), "midterm/exhibits/figure1.png, in midterm/midterm.qmd: run midterm/run.R")
+stopifnot(identical(ns$exhibit_refs("slides/week-04.qmd"), "exhibits/week-04-table1.md"))
+stopifnot(identical(ns$exhibit_refs("papers/midterm.qmd"),
+                    c("exhibits/week-05-trends.png", "exhibits/sample.png", "exhibits/week-04-table1.md")))
+msg <- stops_with(ns$check_exhibits(inputs), "exhibits/week-04-table1.md, in slides/week-04.qmd: made by R/week-04.R")
 cat(msg, "\n")
-stops_with(ns$check_exhibits(inputs), "midterm/exhibits/table1.md")
-writeLines("x", "midterm/exhibits/figure1.png"); writeLines("| a |\n|---|\n| 1 |", "midterm/exhibits/table1.md")
+# No R/week-05.R yet, and no week in the name: run.R makes them.
+stops_with(ns$check_exhibits(inputs), "exhibits/week-05-trends.png, in papers/midterm.qmd: made by run.R")
+stops_with(ns$check_exhibits(inputs), "exhibits/sample.png, in papers/midterm.qmd: made by run.R")
+for (f in c("week-05-trends.png", "sample.png")) writeLines("x", file.path("exhibits", f))
+writeLines("| a |\n|---|\n| 1 |", "exhibits/week-04-table1.md")
 stopifnot(isTRUE(ns$check_exhibits(inputs)))
 
-# A paper page names a PDF the build did not make.
-writeLines(c("---", "title: Registered report", "pdf: midterm.pdf", "---"), "midterm/index.qmd")
-stops_with(ns$check_papers("midterm/index.qmd"), "format: paper-typst` in the front matter of midterm/midterm.qmd")
-dir.create("deck"); writeLines(c("---", "title: Deck", "pdf: ../deck.pdf", "---"), "deck/index.qmd")
-stops_with(ns$check_papers("deck/index.qmd"), "The build made no deck.pdf. Keep the line `format: deck-typst` in the front matter of deck.qmd")
-dir.create("docs/midterm", recursive = TRUE); writeLines("x", "docs/midterm/midterm.pdf")
-stopifnot(isTRUE(ns$check_papers("midterm/index.qmd")))
+# A slide file or paper the build did not make a PDF of.
+stops_with(ns$check_papers(inputs), "The build made no docs/slides/week-04.pdf. Keep the line `format: deck-typst` in slides/_metadata.yml")
+dir.create("docs/slides", recursive = TRUE); writeLines("x", "docs/slides/week-04.pdf")
+stops_with(ns$check_papers(inputs), "The build made no docs/papers/midterm.pdf. Keep the line `format: paper-typst` in the front matter of papers/midterm.qmd")
+dir.create("docs/papers"); writeLines("x", "docs/papers/midterm.pdf")
+stopifnot(isTRUE(ns$check_papers(inputs)))
 unlink("docs", recursive = TRUE)
 
 # Pulling: a bare repository stands in for GitHub; A is the student, B the partner.
@@ -67,11 +76,11 @@ stopifnot(isFALSE(ns$pull_partner(file.path(tmp, "solo"))))
 # The partner's commit comes in; the student's uncommitted edit stays.
 cat("Partner's line.\n", file = file.path(B, "index.qmd"), append = TRUE)
 git(B, "commit", "-qam", "Partner"); git(B, "push", "-q")
-cat("Student's note.\n", file = file.path(A, "midterm/run.R"), append = TRUE)
+cat("Student's note.\n", file = file.path(A, "R/week-04.R"), append = TRUE)
 stopifnot(isTRUE(ns$pull_partner(A)))
 stopifnot(any(grepl("Partner's line.", readLines(file.path(A, "index.qmd")))))
-stopifnot(any(grepl("Student's note.", readLines(file.path(A, "midterm/run.R")))))
-git(A, "checkout", "-q", "midterm/run.R")
+stopifnot(any(grepl("Student's note.", readLines(file.path(A, "R/week-04.R")))))
+git(A, "checkout", "-q", "R/week-04.R")
 
 # A local commit that clashes: the build stops and nothing changes.
 writeLines("partner", file.path(B, "exhibits/week02.png")); git(B, "commit", "-qam", "B"); git(B, "push", "-q")

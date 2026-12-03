@@ -1,11 +1,14 @@
 # The pair minisite: a Quarto project at the repository root (the template's
-# _quarto.yml) that renders the landing page, the deck and the two papers
-# into docs/, the only folder GitHub Pages publishes. The project lists what
-# it renders: each paper (midterm/midterm.qmd, final/final.qmd) renders to a
-# PDF through the paper-typst format in _extensions/paper/, and the deck
-# (deck.qmd) through deck-typst in _extensions/deck/; each PDF's page
-# (midterm/index.qmd, final/index.qmd, deck/index.qmd) shows it. One quarto render
-# builds it all. The course image and RStudio both include Quarto.
+# _quarto.yml) that renders the landing page, the slides and the two papers
+# into docs/. The project lists what it renders: every slide file in slides/
+# (one a week, slides/week-NN.qmd, and the two talks) renders to a PDF
+# through the deck-typst format in _extensions/deck/ (set for the folder in
+# slides/_metadata.yml), and each paper (papers/midterm.qmd,
+# papers/final.qmd) through paper-typst in _extensions/paper/; the pages in
+# site/ show whichever PDFs there are. The course adds the slide files and
+# papers week by week, so a build renders what the repository has so far.
+# One quarto render builds it all. The course image and RStudio both
+# include Quarto.
 
 quarto_path <- function() {
   hit <- find_tool("quarto")
@@ -58,7 +61,8 @@ pull_partner <- function(dir = ".") {
 
 # The local files a page or paper shows: images, ![caption](path), and
 # included files, {{< include path >}}, outside HTML comments and code
-# blocks; as paths from the repository root.
+# blocks; as paths from the repository root (../exhibits/x.png in
+# slides/week-02.qmd is exhibits/x.png).
 exhibit_refs <- function(doc) {
   txt <- paste(readLines(doc, warn = FALSE), collapse = "\n")
   txt <- gsub("(?s)<!--.*?-->", "", txt, perl = TRUE)
@@ -71,46 +75,47 @@ exhibit_refs <- function(doc) {
             grab("\\{\\{<\\s*include\\s+[\"']?([^\\s\"'>]+)"))
   refs <- refs[!grepl("^([A-Za-z][A-Za-z0-9+.-]*:|#|/)", refs)]
   d <- dirname(doc)
-  unique(if (d == ".") refs else file.path(d, refs))
+  if (d != ".") refs <- gsub("(^|/)[^/.][^/]*/\\.\\./", "\\1", file.path(d, refs))
+  unique(refs)
 }
 
 # Every exhibit a rendered page or paper shows must exist before the build
 # (Quarto would leave a broken image on a page and stop on a missing
-# include). Stops and names each missing file and the run file that makes it.
+# include). Stops and names each missing file and the script that makes it:
+# exhibits/week-04-table1.md comes from R/week-04.R when there is one, and
+# otherwise from run.R.
 check_exhibits <- function(docs) {
   missing <- character()
   for (doc in docs) {
     refs <- exhibit_refs(doc)
     gone <- refs[!file.exists(refs)]
     if (!length(gone)) next
-    run <- file.path(dirname(doc), "run.R")
-    if (dirname(doc) == "." || !file.exists(run)) run <- "run.R"
-    missing <- c(missing, paste0("  ", gone, ", in ", doc, ": run ", run))
+    run <- rep("run.R", length(gone))
+    has <- grepl("^week-[0-9]+", basename(gone))
+    run[has] <- file.path("R", paste0(sub("^(week-[0-9]+).*$", "\\1", basename(gone[has])), ".R"))
+    run[!file.exists(run)] <- "run.R"
+    missing <- c(missing, paste0("  ", gone, ", in ", doc, ": made by ", run))
   }
   if (length(missing))
     stop("The build stopped: these exhibits are missing.\n", paste(missing, collapse = "\n"),
-         "\nRun the run file named beside each, or run.R, which runs them all. If your partner made the file, ",
+         "\nRun run.R, which runs every script. If your partner made the file, ",
          "ask them to commit and push it, then build again: the build pulls their work first.", call. = FALSE)
   invisible(TRUE)
 }
 
-# Each PDF's page names its PDF (pdf: in the page's front matter): the
-# papers' pages and the deck's (deck/index.qmd shows ../deck.pdf). A source
-# whose front matter lost its format line (paper-typst for a paper,
-# deck-typst for the deck) renders to a web page instead, and its page would
-# show nothing.
-check_papers <- function(pages) {
-  tidy <- function(p) sub("^\\./", "", gsub("[^/]+/\\.\\./", "", p))
-  for (page in pages) {
-    pdf <- grep("^pdf:", readLines(page, warn = FALSE), value = TRUE)
-    if (!length(pdf)) next
-    pdf <- tidy(file.path(dirname(page), gsub("^pdf:\\s*[\"']?|[\"']?\\s*$", "", pdf[1])))
-    if (!file.exists(file.path("docs", pdf))) {
-      src <- sub("\\.pdf$", ".qmd", pdf)
-      fmt <- if (basename(src) == "deck.qmd") "deck-typst" else "paper-typst"
-      stop("The build made no ", pdf, ". Keep the line `format: ", fmt, "` in the front matter of ",
-           src, ", then build again.", call. = FALSE)
-    }
+# Every slide file and paper the project rendered must have made its PDF,
+# docs/<its path>.pdf, which the pages in site/ show. A source that lost its
+# format (deck-typst for every file in slides/, from slides/_metadata.yml;
+# paper-typst in each paper's front matter) renders to a web page instead,
+# and its page would show nothing.
+check_papers <- function(inputs) {
+  for (src in inputs[grepl("^(slides|papers)/[^/]+\\.qmd$", inputs)]) {
+    pdf <- sub("\\.qmd$", ".pdf", src)
+    if (file.exists(file.path("docs", pdf))) next
+    keep <- if (startsWith(src, "slides/"))
+      paste0("Keep the line `format: deck-typst` in slides/_metadata.yml, and no other format: line in ", src)
+    else paste0("Keep the line `format: paper-typst` in the front matter of ", src)
+    stop("The build made no docs/", pdf, ". ", keep, ", then build again.", call. = FALSE)
   }
   invisible(TRUE)
 }
@@ -137,8 +142,8 @@ project_inputs <- function() {
   unique(files)
 }
 
-#' Build the minisite into docs/: the landing page, the deck, and the
-#' registered report and final paper as PDFs, each shown on its own page.
+#' Build the minisite into docs/: the landing page, and the slides and the
+#' registered report and final paper as PDFs, shown on the site's pages.
 #'
 #' Click Build minisite in the PPOL 6818 section, or run
 #' `ppol6818::build_site()` in the R console: in a codespace it builds your
@@ -175,7 +180,6 @@ build_site <- function(path = ".", pull = TRUE) {
   check_papers(inputs)
   file.create(file.path("docs", ".nojekyll"))  # GitHub Pages serves the files as they are
   site <- sub("^https://github.com/([^/]+)/(.+)$", "https://\\1.github.io/\\2/", repo_url())
-  message("Built docs/. After you commit and push it, the minisite is at ", site,
-          " (GitHub takes about a minute to publish).")
+  message("Built docs/. After you commit and push it, the minisite is at ", site, " within a few minutes.")
   invisible(site)
 }
