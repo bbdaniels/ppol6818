@@ -89,21 +89,64 @@ lab_answers <- function(week, ..., dir = NULL) {
 }
 
 # For each heading of notes.md, whether the student wrote text of their own
-# under it (anything other than the template's placeholder lines).
+# under it (anything other than the template's placeholder lines). Matching
+# is loose, so a small slip is not read as a missing note (Ben, 2026-12-03,
+# panel 6.3), and it lives here alone: the student's check (lab_answers())
+# and the teaching team's (admin.R, through lab_notes_written()) use it, so
+# they agree.
+#   - A heading is any line of two or more #, with or without a space after
+#     them and with any # after the text: "### The error" and "##The error ##"
+#     are both the heading "The error". The title (one #) is not.
+#   - Under a heading is everything down to the next heading of its level or
+#     a higher one, so a student's own ### subheadings inside a section keep
+#     their text in it. A heading line itself is not text.
+#   - A placeholder is a line that is still the whole italic _Write here..._
+#     line. Text typed after it on the same line, or a line where the
+#     underscores were removed, is the student's own.
 lab_notes <- function(d) {
   f <- file.path(d, "notes.md")
   if (!file.exists(f)) return(list(`notes.md is missing` = FALSE))
   x <- readLines(f, warn = FALSE)
-  h <- grep("^## ", x)
+  # Lines inside a code fence are never headings.
+  fence <- cumsum(grepl("^\\s*(```|~~~)", x)) %% 2 == 1 | grepl("^\\s*(```|~~~)", x)
+  m <- regmatches(x, regexec("^\\s{0,3}(#{2,})\\s*(.*?)\\s*#*\\s*$", x, perl = TRUE))
+  is_h <- lengths(m) == 3 & !fence
+  is_h[is_h] <- nzchar(vapply(m[is_h], `[`, "", 3))
+  h <- which(is_h)
   if (!length(h)) return(list())
-  ends <- c(h[-1] - 1, length(x))
+  level <- nchar(vapply(m[h], `[`, "", 2))
+  own <- !is_h & !grepl("^\\s*(<!--.*-->)?\\s*$", x) & !notes_placeholder(x)
   res <- lapply(seq_along(h), function(i) {
-    body <- if (ends[i] > h[i]) x[(h[i] + 1):ends[i]] else character()
-    body <- trimws(body[!grepl("^\\s*(<!--.*-->)?\\s*$", body)])
-    body <- body[!grepl("^_Write here", body)]
-    length(body) > 0
+    later <- which(seq_along(h) > i & level <= level[i])
+    end <- if (length(later)) h[later[1]] - 1 else length(x)
+    end > h[i] && any(own[(h[i] + 1):end])
   })
-  stats::setNames(res, sub("^## ", "", x[h]))
+  stats::setNames(res, vapply(m[h], `[`, "", 3))
+}
+
+# A line that is still the template's placeholder: the whole line in
+# italics, starting "_Write here".
+notes_placeholder <- function(x) grepl("^\\s*_Write here.*_\\s*$", x)
+
+# A heading as it is matched: case, spacing, emphasis marks, curly quotes
+# and trailing punctuation do not count.
+notes_key <- function(h) {
+  h <- gsub("[\u2018\u2019]", "'", tolower(h))
+  h <- gsub("[\u201c\u201d]", "\"", h)
+  h <- gsub("[*_`]", "", h)
+  h <- gsub("\\s+", " ", trimws(h))
+  sub("[[:space:][:punct:]]+$", "", h)
+}
+
+# For each heading of the starter's notes.md (starter_dir), whether the
+# student's notes.md (student_dir) has text of their own under a heading
+# that matches it (notes_key()). A heading the student removed counts as not
+# written. Used by the teaching team's check (admin.R).
+lab_notes_written <- function(student_dir, starter_dir) {
+  want <- names(lab_notes(starter_dir))
+  have <- if (file.exists(file.path(student_dir, "notes.md"))) lab_notes(student_dir) else list()
+  keys <- notes_key(names(have))
+  stats::setNames(vapply(want, function(w) any(unlist(have[keys == notes_key(w)])), TRUE), want)
 }
 
 # For each exhibit week-NN/exhibits.csv names (the lab's table and figure),
