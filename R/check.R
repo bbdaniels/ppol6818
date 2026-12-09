@@ -106,7 +106,7 @@ check <- function() {
   mark <- function(ok) if (is.na(ok)) "WAIT" else if (ok) "PASS" else "FAIL"
   for (n in names(res)) cat(sprintf("  %-34s %s  %s\n", n, mark(res[[n]]$ok), res[[n]]$detail))
   ok <- !any(vapply(res, function(r) isFALSE(r$ok), TRUE))
-  cat(if (ok) "\nEverything passes. Submit this output on Canvas.\n"
+  cat(if (ok) "\nEverything passes. For the Setup check on Canvas, copy every line from \"PPOL 6818 setup check\" to this one.\n"
       else "\nSomething failed. Click Course setup in the PPOL 6818 section below the file list (or run ppol6818::setup() in the R console) to fix it.\n")
   invisible(res)
 }

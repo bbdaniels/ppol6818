@@ -173,6 +173,7 @@ sync_codespace <- function() {
       else out$problems <- c(out$problems, pull_problem(r, proj, dest, "your partner's latest work"))
     }
   }
+  install_chat_hooks()
   for (d in out$cloned) message("Your pair's repository is ready: ", file.path(course_dir(), d), " (in the file list on the left)")
   if (length(out$problems)) tell("PPOL 6818", paste(out$problems, collapse = "\n\n"))
   invisible(out)
@@ -206,7 +207,7 @@ check_course <- function() {
     }
   }
   m <- gh_json(paste0("user/memberships/orgs/", course_org))
-  if (is.null(m)) return(list(ok = NA, detail = "not invited yet (expected until you submit this output)"))
+  if (is.null(m)) return(list(ok = NA, detail = "not invited yet: submit your GitHub username on Canvas, then accept the invitation GitHub emails you"))
   if (!identical(m$state, "active")) return(list(ok = FALSE, detail = "invitation not accepted; run ppol6818::setup()"))
   repos <- my_course_repos()
   list(ok = TRUE, detail = if (length(repos)) paste(basename(repos), collapse = ", ") else "member, no repositories yet")

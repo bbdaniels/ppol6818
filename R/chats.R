@@ -1,11 +1,14 @@
-# The student's conversations with the agents, kept in their lab repository.
+# The student's conversations with the agents, kept in their lab repository
+# and in their pair's repository.
 #
 # The teaching team reads each student's conversations with Claude Code and
 # Codex (Ben, 2026-12-02), from the student's lab repository, so that every
 # commit carries them and the deadline tag captures them with no extra step.
-# A pre-commit hook in the lab repository, written at each codespace start by
-# connect_agents(), runs capture_chats(), which turns each agent session into
-# one Markdown file in chats/ and stages that folder. It works the same for a
+# Pair work is captured the same way (Ben, 2026-12-09): the same hook, in the
+# pair's repository. A pre-commit hook in each course repository, written by
+# install_chat_hooks() at each codespace start and after the pair's
+# repository is cloned, runs capture_chats(), which turns each agent session
+# into one Markdown file in chats/ and stages that folder. It works the same for a
 # commit from VS Code's Source Control and one an agent makes, since both run
 # git commit, and it never stops a commit.
 #
@@ -25,22 +28,35 @@
 # session is converted again only when its file changed since the last run
 # (size and time, kept in .git/ppol6818-chats.tsv), and a chats/ file is
 # rewritten only when its text changes, so a rerun makes no diff.
+#
+# In a pair's repository (project-*) two things differ. Each partner's
+# conversations go in a folder of their own, chats/<GitHub username>/, so the
+# two partners' commits never touch the same file (a session's id already
+# makes its file name unique). And only a session that names the pair's
+# repository (a file the agent opened or edited there, a command run there)
+# is copied, so a student's own lab conversations never reach the partner.
 
 chats_folder <- "chats"
 chat_hook_mark <- "ppol6818 chat capture"
 
-#' Copy the agent conversations into the lab repository's chats folder.
+#' Copy the agent conversations into a course repository's chats folder.
 #'
-#' Run by the lab repository's pre-commit hook in a course codespace. Each
-#' Claude Code or Codex session becomes one Markdown file, chats/<date>-<agent>-<id>.md,
-#' holding the messages and the commands the agent ran, never what a command
-#' printed or a file read returned.
-#' @param repo The lab repository.
+#' Run by the pre-commit hook of the lab repository and of the pair's
+#' repository in a course codespace. Each Claude Code or Codex session becomes
+#' one Markdown file, chats/<date>-<agent>-<id>.md, holding the messages and
+#' the commands the agent ran, never what a command printed or a file read
+#' returned. In a pair's repository (project-*) the files go in
+#' chats/<user>/, and only the sessions that name the repository are copied.
+#' @param repo The lab repository or the pair's repository.
 #' @param stage Also stage the chats folder for the commit.
 #' @param home The home folder that holds the agents' own folders.
+#' @param user The student's GitHub username, which names their folder in a
+#'   pair's repository.
 #' @export
-capture_chats <- function(repo = ".", stage = FALSE, home = home_dir()) {
+capture_chats <- function(repo = ".", stage = FALSE, home = home_dir(), user = Sys.getenv("GITHUB_USER")) {
   repo <- normalizePath(repo, mustWork = TRUE)
+  pair <- startsWith(basename(repo), "project-")
+  user <- gsub("[^A-Za-z0-9-]", "", user)
   state <- file.path(repo, ".git", "ppol6818-chats.tsv")
   old <- if (file.exists(state)) utils::read.delim(state, colClasses = "character", quote = "")
          else data.frame(source = character(), stamp = character(), file = character())
@@ -48,6 +64,7 @@ capture_chats <- function(repo = ".", stage = FALSE, home = home_dir()) {
   info <- file.info(src$path)
   stamp <- sprintf("%.0f %.6f", info$size, as.numeric(info$mtime))
   outdir <- file.path(repo, chats_folder)
+  if (pair && nzchar(user)) outdir <- file.path(outdir, user)
   keep <- list()
   failed <- character()
   for (i in seq_len(nrow(src))) {
@@ -62,10 +79,11 @@ capture_chats <- function(repo = ".", stage = FALSE, home = home_dir()) {
       failed <- c(failed, basename(src$path[i]))
       next
     }
+    if (pair && !is.null(conv) && !any(grepl(basename(repo), conv$text, fixed = TRUE))) conv <- NULL
     file <- ""
     if (!is.null(conv)) {
       file <- conv$file
-      dir.create(outdir, showWarnings = FALSE)
+      dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
       f <- file.path(outdir, file)
       if (!file.exists(f) || !identical(readLines(f, warn = FALSE, encoding = "UTF-8"), conv$text))
         writeLines(enc2utf8(conv$text), f, useBytes = TRUE)
@@ -74,7 +92,7 @@ capture_chats <- function(repo = ".", stage = FALSE, home = home_dir()) {
   }
   new <- do.call(rbind, c(list(old[0, ]), keep))
   utils::write.table(new, state, sep = "\t", quote = FALSE, row.names = FALSE)
-  if (stage && dir.exists(outdir)) {
+  if (stage && dir.exists(file.path(repo, chats_folder))) {
     r <- system2("git", c("-C", shQuote(repo), "add", "--", chats_folder), stdout = TRUE, stderr = TRUE)
     if (!is.null(attr(r, "status"))) stop("git add chats failed: ", paste(r, collapse = " "))
   }
@@ -328,7 +346,7 @@ redact_secrets <- function(x) {
   x
 }
 
-# The lab repository's hooks. pre-commit runs capture_chats() and, on any
+# The hooks of a course repository. pre-commit runs capture_chats() and, on any
 # error or after a minute, lets the commit go ahead without the chats and
 # says so in one line. post-commit matters only for a commit that names its
 # files (git commit <file>): git builds that commit from a separate index, so
@@ -351,11 +369,13 @@ chat_hooks <- function() {
       "exit 0"))
 }
 
-# Write the hooks into the codespace's lab repository. A hook the course did
-# not write is left alone, and then neither is written.
+# Write the hooks into a course repository: a student's lab repository
+# (lab-*) or a pair's repository (project-*), never a template. A hook the
+# course did not write is left alone, and then neither is written.
 install_chat_hook <- function(repo = codespace_repo()$dir) {
+  repo <- normalizePath(repo, mustWork = FALSE)
   name <- basename(repo)
-  if (!startsWith(name, "lab-") || name == "lab-template") return(invisible(FALSE))
+  if (!(startsWith(name, "lab-") || startsWith(name, "project-")) || name == "lab-template") return(invisible(FALSE))
   hooks <- file.path(repo, ".git", "hooks")
   if (!dir.exists(hooks)) return(invisible(FALSE))
   want <- chat_hooks()
@@ -372,4 +392,15 @@ install_chat_hook <- function(repo = codespace_repo()$dir) {
     Sys.chmod(f[i], "755")
   }
   invisible(TRUE)
+}
+
+# The hooks in every course repository of the codespace: the lab repository
+# and, once pairs are formed, the pair's repository beside it. Run at each
+# codespace start (connect_agents()) and after each sync (sync_codespace()),
+# which is when the pair's repository first arrives.
+install_chat_hooks <- function() {
+  lab <- codespace_repo()$dir
+  proj <- pair_repo(lab)
+  invisible(c(lab = install_chat_hook(lab),
+              pair = if (nzchar(proj)) install_chat_hook(file.path(course_dir(), proj)) else FALSE))
 }

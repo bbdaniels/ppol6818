@@ -1,4 +1,5 @@
-# Tests the copying of agent conversations into a lab repository (R/chats.R):
+# Tests the copying of agent conversations into a lab repository and a pair's
+# repository (R/chats.R):
 # one Markdown file per session with the messages and the tool calls; no tool
 # output, thinking, system text or image; secrets redacted; a rerun changes
 # nothing; the pre-commit hook puts the chats in the commit, and a hook that
@@ -155,5 +156,65 @@ writeLines("four", file.path(repo, "a.txt"))
 out <- commit("four", "-a")
 stopifnot(identical(git("log", "-1", "--format=%s"), "four"), any(grepl("^PPOL 6818: your agent conversations are not in this commit", out)))
 cat("note:", out, "\n")
+
+# A pair's repository: the same hook, each partner's conversations in a folder
+# of their own, and only the sessions that name the pair's repository. Two
+# partners, each in their own clone and home, commit and push; neither push
+# collides with the other's.
+origin <- file.path(root, "origin.git")
+system2("git", c("init", "-q", "--bare", "-b", "main", shQuote(origin)))
+seed <- file.path(root, "seed")
+system2("git", c("clone", "-q", shQuote(origin), shQuote(seed)), stderr = TRUE)
+writeLines("pair", file.path(seed, "index.qmd"))
+for (a in list(c("add", "index.qmd"), c("-c", "user.email=t@example.org", "-c", "user.name=T", "commit", "-q", "-m", "start"),
+               c("push", "-q", "origin", "main")))
+  system2("git", c("-C", shQuote(seed), a), stdout = TRUE, stderr = TRUE)
+partner <- function(user, sid) {
+  h <- file.path(root, paste0("home-", user))
+  d <- file.path(h, ".claude", "projects", "-workspaces")
+  dir.create(d, recursive = TRUE)
+  file.copy(claude_file, d)  # a lab session, which names only lab-test
+  pr <- function(id, ts, text) list(type = "user", uuid = id, sessionId = sid, timestamp = ts, cwd = "/workspaces",
+                                    version = "2.1.0", isSidechain = FALSE, message = list(role = "user", content = text))
+  put(file.path(d, paste0(sid, ".jsonl")), list(
+    pr("p1", "2026-12-08T10:00:00.000Z", paste0("Open /workspaces/project-pair99/R/week-04.R and make Table 1, ", user, "."))))
+  clone <- file.path(root, user, "project-pair99")
+  dir.create(dirname(clone))
+  system2("git", c("clone", "-q", shQuote(origin), shQuote(clone)), stderr = TRUE)
+  system2("git", c("-C", shQuote(clone), "config", "user.email", paste0(user, "@example.org")))
+  system2("git", c("-C", shQuote(clone), "config", "user.name", user))
+  stopifnot(isTRUE(ppol6818:::install_chat_hook(clone)))
+  list(user = user, home = h, dir = clone, sid = sid)
+}
+pgit <- function(p, ...) {
+  out <- system2("env", c(paste0("HOME=", p$home), paste0("GITHUB_USER=", p$user),
+                          paste0("R_LIBS=", paste(.libPaths(), collapse = ":")),
+                          "git", "-C", shQuote(p$dir), ...), stdout = TRUE, stderr = TRUE)
+  if (!is.null(attr(out, "status"))) stop("git ", paste(c(...), collapse = " "), ": ", paste(out, collapse = "\n"))
+  invisible(out)
+}
+alice <- partner("alice", "aaaaaaaa-2222-3333-4444-555555555555")
+bob <- partner("bob", "bbbbbbbb-2222-3333-4444-555555555555")
+for (p in list(alice, bob)) {
+  writeLines(p$user, file.path(p$dir, paste0(p$user, ".R")))
+  pgit(p, "add", paste0(p$user, ".R"))
+  pgit(p, "commit", "-q", "-m", shQuote(paste("work by", p$user)))
+  got <- grep("^chats/", pgit(p, "show", "--name-only", "--format=", "HEAD"), value = TRUE)
+  cat(p$user, "committed:", got, "\n")
+  stopifnot(identical(got, paste0("chats/", p$user, "/2026-12-08-claude-", p$sid, ".md")))
+  stopifnot(length(pgit(p, "status", "--porcelain")) == 0)
+}
+pgit(alice, "push", "-q", "origin", "main")
+pgit(bob, "pull", "-q", "--rebase", "origin", "main")
+pgit(bob, "push", "-q", "origin", "main")
+pgit(alice, "pull", "-q", "--rebase", "origin", "main")
+both <- sort(list.files(file.path(alice$dir, "chats"), recursive = TRUE))
+cat("pair chats after both pushed:", both, sep = "\n  ")
+stopifnot(identical(both, sort(c(paste0("alice/2026-12-08-claude-", alice$sid, ".md"),
+                                 paste0("bob/2026-12-08-claude-", bob$sid, ".md")))))
+# A template is never given the hook.
+tmpl <- file.path(root, "lab-template")
+dir.create(file.path(tmpl, ".git", "hooks"), recursive = TRUE)
+stopifnot(isFALSE(ppol6818:::install_chat_hook(tmpl)))
 unlink(root, recursive = TRUE)
 cat("chats tests passed\n")
