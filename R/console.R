@@ -20,9 +20,46 @@ console_attach <- function() {
   if (in_codespace()) {
     one_console()
     start_watch()
+    runtime_line()
   }
   if (requireNamespace("mcptools", quietly = TRUE)) mcptools::mcp_session()
   invisible()
+}
+
+# How long this codespace has been on since it was last started, said once as
+# each R console opens, with where GitHub shows the month's use (Ben,
+# 2026-12-09). Nothing is stored: each start of a codespace starts its
+# container afresh, so the age of the container's first process is the
+# session's running time. The machine's own uptime is not used: GitHub hands
+# out machines that were already running, and on 2026-12-09 it read 10
+# minutes half a minute after a start. GitHub counts the allowance on the
+# student's own account, which the codespace cannot read, so the line links
+# to GitHub's own figure.
+runtime_line <- function(minutes = runtime_minutes()) {
+  if (is.na(minutes)) return(invisible())
+  message("This codespace has been on for ", runtime_words(minutes), " since it started. ",
+          "See how much of your month's allowance is used at https://github.com/settings/billing, ",
+          "and stop the codespace when you finish.")
+  invisible()
+}
+
+# Seconds since process 1 started, from ps; NA where that cannot be read.
+container_seconds <- function() {
+  out <- tryCatch(suppressWarnings(system2("ps", c("-o", "etimes=", "-p", "1"), stdout = TRUE, stderr = FALSE)),
+                  error = function(e) character())
+  secs <- suppressWarnings(as.numeric(trimws(out)))
+  if (length(secs) != 1 || is.na(secs) || secs < 0) NA_real_ else secs
+}
+
+runtime_minutes <- function(secs = container_seconds()) {
+  if (length(secs) != 1 || is.na(secs)) NA_real_ else floor(secs / 60)
+}
+
+runtime_words <- function(minutes) {
+  count <- function(n, word) paste(n, if (n == 1) word else paste0(word, "s"))
+  h <- minutes %/% 60; m <- minutes %% 60
+  if (h == 0) return(if (m == 0) "less than a minute" else count(m, "minute"))
+  if (m == 0) count(h, "hour") else paste(count(h, "hour"), count(m, "minute"))
 }
 
 # A codespace has one R console, the newest: each console, as it attaches,

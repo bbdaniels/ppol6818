@@ -67,6 +67,8 @@ Click **Launch codespace** on the Canvas home page, then **Open my codespace**, 
 
 If you forget, the codespace stops by itself after the idle timeout you set in step 3 (15 minutes without typing), but those minutes still count.
 
+Each time the R console opens, it says how long the codespace has been on since it started. To see how much of your month's allowance you have used, open https://github.com/settings/billing while signed in to GitHub and look at the Codespaces figures.
+
 GitHub deletes a codespace after 30 days unused, so push your work to GitHub before you leave it. GitHub's free allowance covers about 60 hours a month in the course codespace, and about 90 with GitHub Education, and its storage allowance (15 GB a month, or 20 with GitHub Education) holds one course codespace: do not create a second one, and delete any old one at https://github.com/codespaces.
 
 ## The window
