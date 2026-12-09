@@ -18,7 +18,7 @@
 # ipums_read() then reads only the columns and rows asked for.
 #
 # The data stay in the project's data/ folder, which .gitignore keeps out of
-# the repository and the minisite: microdata is never published.
+# the repository and the slides and papers: microdata is never published.
 
 ipums_dir <- function(dir) {
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)

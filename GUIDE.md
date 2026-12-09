@@ -85,4 +85,4 @@ Click in the message box at the bottom of the agent panel, type your request, an
 
 ## Data
 
-Your course repositories are private, and your pair's minisite is seen only within the course. IPUMS data never goes into a repository, because the IPUMS terms do not allow sharing it: each lab's code downloads the extract through the course's IPUMS account into a `data` folder that Git ignores. Your pair's KoboToolbox forms live in the course's KoboToolbox account, and the agent can create, deploy, and read them for you.
+Your course repositories are private, and the PDFs of your pair's slides and papers that the course hands in are seen only within the course. IPUMS data never goes into a repository, because the IPUMS terms do not allow sharing it: each lab's code downloads the extract through the course's IPUMS account into a `data` folder that Git ignores. Your pair's KoboToolbox forms live in the course's KoboToolbox account, and the agent can create, deploy, and read them for you.

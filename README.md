@@ -4,7 +4,7 @@ Course setup and AI agent launcher for PPOL 6818, Experimental Research Design a
 
 ## In the course codespace
 
-Students work in desktop VS Code connected to a GitHub codespace built from the course image (`ppol-6818-2027/course-image`), which installs this package; `GUIDE.md` is the student setup guide and `GITHUB.md` the guide to commits, pushes, the minisite, and submission. In the codespace:
+Students work in desktop VS Code connected to a GitHub codespace built from the course image (`ppol-6818-2027/course-image`), which installs this package; `GUIDE.md` is the student setup guide and `GITHUB.md` the guide to commits, pushes, building the slides and papers, and submission. In the codespace:
 
 - **The R console** is VS Code's default terminal. The repository's `.Rprofile` runs `load_keys()`, then `console_attach()`, which makes the console reachable by the agents, and `on_open()`, which runs `setup()` until it has passed once and afterwards brings the course repositories up to date and downloads any new one (`sync_codespace()`). `connect_agents()` registers the `r-console` connector with Claude Code and Codex at user scope, once per codespace start, so both VS Code agent extensions reach the console without any folder settings.
 - **The course panel** (the course VS Code extension, in the image) has three buttons, each run in the R console: **Course setup** (`setup()`), **Build minisite** (`build_site()`) and **Check** (`check()`).

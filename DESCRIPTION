@@ -5,7 +5,7 @@ Authors@R: person("Benjamin", "Daniels", role = c("aut", "cre"), email = "bd581@
 Description: Checks a student's sign-ins for GitHub, the course AI agents,
     KoboToolbox and IPUMS, connects Claude Code and Codex to the student's
     R console in a course codespace, keeps the student's course
-    repositories up to date, builds the pair minisite, reads and deploys
+    repositories up to date, builds the pair's slides and papers as PDFs, reads and deploys
     KoboToolbox forms from R, and gets IPUMS USA extracts as Parquet files
     read through DuckDB.
 License: MIT

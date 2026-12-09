@@ -1,10 +1,10 @@
 # Tests the steps build_site() takes before Quarto renders: reading the
-# pages from _quarto.yml, finding the exhibits a page shows, stopping on a
+# slide files and papers from _quarto.yml, finding the exhibits each shows, stopping on a
 # missing one, and pulling a partner's work without losing local work;
 # also how the lab check prints its answers.
 # Needs git; not Quarto. Run with Rscript tests/site.R once the package is
-# installed. The full build (the PDFs and their pages) is tested against the
-# pair template, not here.
+# installed. The full build (the PDFs) is tested against the pair template,
+# not here.
 stopifnot(requireNamespace("ppol6818", quietly = TRUE))
 ns <- asNamespace("ppol6818")
 stops_with <- function(expr, pattern) {
@@ -25,11 +25,11 @@ owd <- setwd(tmp)
 # A pair repository in miniature, in the weekly layout: slides/ and papers/
 # one folder down, showing exhibits through ../exhibits/.
 dir.create("slides"); dir.create("papers"); dir.create("R"); dir.create("exhibits")
-writeLines(c("project:", "  type: website", "  render:", "    - index.qmd", "    - slides/*.qmd", "    - papers/*.qmd",
-             "", "format: html"), "_quarto.yml")
-writeLines(c("# Plan", "<!-- ![](exhibits/commented.png) -->", "![A figure](exhibits/week02.png)",
-             "[a link](https://example.com/x.png) ![remote](https://example.com/y.png)"), "index.qmd")
-writeLines(c("## Table slide", "::: {layout=\"[50,50]\"}", "- A point.", "", "{{< include ../exhibits/week-04-table1.md >}}", ":::"),
+writeLines(c("project:", "  output-dir: docs", "  render:", "    - slides/*.qmd", "    - papers/*.qmd",
+             "", "execute:", "  enabled: false"), "_quarto.yml")
+writeLines(c("## Figure slide", "<!-- ![](../exhibits/commented.png) -->", "![A figure](../exhibits/week02.png)",
+             "[a link](https://example.com/x.png) ![remote](https://example.com/y.png)",
+             "## Table slide", "::: {layout=\"[50,50]\"}", "- A point.", "", "{{< include ../exhibits/week-04-table1.md >}}", ":::"),
            "slides/week-04.qmd")
 writeLines(c("---", "title: x", "---", "![Caption with a [link](https://example.com).](../exhibits/week-05-trends.png){#fig-a}",
              "::: {#tbl-a}", "{{< include ../exhibits/week-04-table1.md >}}", "", "Caption.", ":::",
@@ -39,10 +39,9 @@ writeLines("# Week 4", "R/week-04.R")
 writeLines("x", "exhibits/week02.png")
 
 inputs <- ns$project_inputs()
-cat("pages:", inputs, "\n")
-stopifnot(identical(sort(inputs), c("index.qmd", "papers/midterm.qmd", "slides/week-04.qmd")))
-stopifnot(identical(ns$exhibit_refs("index.qmd"), "exhibits/week02.png"))
-stopifnot(identical(ns$exhibit_refs("slides/week-04.qmd"), "exhibits/week-04-table1.md"))
+cat("inputs:", inputs, "\n")
+stopifnot(identical(sort(inputs), c("papers/midterm.qmd", "slides/week-04.qmd")))
+stopifnot(identical(ns$exhibit_refs("slides/week-04.qmd"), c("exhibits/week02.png", "exhibits/week-04-table1.md")))
 stopifnot(identical(ns$exhibit_refs("papers/midterm.qmd"),
                     c("exhibits/week-05-trends.png", "exhibits/sample.png", "exhibits/week-04-table1.md")))
 msg <- stops_with(ns$check_exhibits(inputs), "exhibits/week-04-table1.md, in slides/week-04.qmd: made by R/week-04.R")
@@ -74,11 +73,11 @@ git(tmp, "init", "-q", file.path(tmp, "solo"))
 stopifnot(isFALSE(ns$pull_partner(file.path(tmp, "solo"))))
 
 # The partner's commit comes in; the student's uncommitted edit stays.
-cat("Partner's line.\n", file = file.path(B, "index.qmd"), append = TRUE)
+cat("Partner's line.\n", file = file.path(B, "slides/week-04.qmd"), append = TRUE)
 git(B, "commit", "-qam", "Partner"); git(B, "push", "-q")
 cat("Student's note.\n", file = file.path(A, "R/week-04.R"), append = TRUE)
 stopifnot(isTRUE(ns$pull_partner(A)))
-stopifnot(any(grepl("Partner's line.", readLines(file.path(A, "index.qmd")))))
+stopifnot(any(grepl("Partner's line.", readLines(file.path(A, "slides/week-04.qmd")))))
 stopifnot(any(grepl("Student's note.", readLines(file.path(A, "R/week-04.R")))))
 git(A, "checkout", "-q", "R/week-04.R")
 

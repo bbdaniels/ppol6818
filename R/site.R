@@ -1,14 +1,17 @@
-# The pair minisite: a Quarto project at the repository root (the template's
-# _quarto.yml) that renders the landing page, the slides and the two papers
-# into docs/. The project lists what it renders: every slide file in slides/
-# (one a week, slides/week-NN.qmd, and the two talks) renders to a PDF
-# through the deck-typst format in _extensions/deck/ (set for the folder in
+# The pair's slides and papers: a Quarto project at the repository root (the
+# template's _quarto.yml) that renders them as PDFs into docs/. The project
+# lists what it renders: every slide file in slides/ (one a week,
+# slides/week-NN.qmd, and the two talks) renders to a PDF through the
+# deck-typst format in _extensions/deck/ (set for the folder in
 # slides/_metadata.yml), and each paper (papers/midterm.qmd,
-# papers/final.qmd) through paper-typst in _extensions/paper/; the pages in
-# site/ show whichever PDFs there are. The course adds the slide files and
-# papers week by week, so a build renders what the repository has so far.
-# One quarto render builds it all. The course image and RStudio both
-# include Quarto.
+# papers/final.qmd) through paper-typst in _extensions/paper/. Each PDF is
+# docs/<its path>.pdf. The course adds the slide files and papers week by
+# week, so a build renders what the repository has so far. At each deadline
+# the course renders the same files from the pair's pushed commit, hands the
+# PDFs in on Canvas and lists them on the Canvas page "Pair work"; a file
+# that does not render then is handed in as the last PDF of it the pair
+# built and pushed in docs/. One quarto render builds it all. The course
+# image and RStudio both include Quarto.
 
 quarto_path <- function() {
   hit <- find_tool("quarto")
@@ -21,15 +24,6 @@ quarto_path <- function() {
                "C:/Program Files/RStudio/resources/app/bin/quarto/bin/quarto.exe")
   bundled <- bundled[file.exists(bundled)]
   if (length(bundled)) normalizePath(bundled[1]) else ""
-}
-
-# The repository's address on GitHub, from its git remote, for the landing
-# page's Repository link.
-repo_url <- function() {
-  r <- run_tool("git", c("remote", "get-url", "origin"))
-  if (r$status != 0) return("")
-  u <- sub("\\.git$", "", trimws(r$out))
-  sub("^git@github.com:", "https://github.com/", u)
 }
 
 # Bring in the partner's pushed work before building, with the pull the
@@ -59,7 +53,7 @@ pull_partner <- function(dir = ".") {
   invisible(TRUE)
 }
 
-# The local files a page or paper shows: images, ![caption](path), and
+# The local files a slide file or paper shows: images, ![caption](path), and
 # included files, {{< include path >}}, outside HTML comments and code
 # blocks; as paths from the repository root (../exhibits/x.png in
 # slides/week-02.qmd is exhibits/x.png).
@@ -79,8 +73,8 @@ exhibit_refs <- function(doc) {
   unique(refs)
 }
 
-# Every exhibit a rendered page or paper shows must exist before the build
-# (Quarto would leave a broken image on a page and stop on a missing
+# Every exhibit a rendered slide file or paper shows must exist before the
+# build (Quarto would leave a broken image in the PDF and stop on a missing
 # include). Stops and names each missing file and the script that makes it:
 # exhibits/week-04-table1.md comes from R/week-04.R when there is one, and
 # otherwise from run.R.
@@ -104,10 +98,10 @@ check_exhibits <- function(docs) {
 }
 
 # Every slide file and paper the project rendered must have made its PDF,
-# docs/<its path>.pdf, which the pages in site/ show. A source that lost its
-# format (deck-typst for every file in slides/, from slides/_metadata.yml;
-# paper-typst in each paper's front matter) renders to a web page instead,
-# and its page would show nothing.
+# docs/<its path>.pdf, which is what the pair checks and what the deadline
+# hand-in falls back on. A source that lost its format (deck-typst for every
+# file in slides/, from slides/_metadata.yml; paper-typst in each paper's
+# front matter) renders to some other format instead, and makes no PDF.
 check_papers <- function(inputs) {
   for (src in inputs[grepl("^(slides|papers)/[^/]+\\.qmd$", inputs)]) {
     pdf <- sub("\\.qmd$", ".pdf", src)
@@ -120,7 +114,7 @@ check_papers <- function(inputs) {
   invisible(TRUE)
 }
 
-# The pages and papers the Quarto project renders: the list under project:
+# The slide files and papers the Quarto project renders: the list under project:
 # render: in _quarto.yml, or, without one, every .qmd file whose name does
 # not start with an underscore (Quarto's own rule). quarto inspect would say
 # the same, but it fails outright on a missing include, before the check
@@ -142,18 +136,20 @@ project_inputs <- function() {
   unique(files)
 }
 
-#' Build the minisite into docs/: the landing page, and the slides and the
-#' registered report and final paper as PDFs, shown on the site's pages.
+#' Build the slides and papers as PDFs into docs/.
 #'
 #' Click Build minisite in the PPOL 6818 section, or run
 #' `ppol6818::build_site()` in the R console: in a codespace it builds your
 #' pair's repository wherever the console is. It first pulls your
 #' partner's pushed work (your own commits and uncommitted changes are
-#' kept), then checks that every exhibit the pages and papers show is in
-#' place, then renders. Nothing runs during the build: run.R makes the
-#' exhibits. Afterwards, commit and push docs/.
+#' kept), then checks that every exhibit the slides and papers show is in
+#' place, then renders each slide file and paper to docs/<its path>.pdf
+#' (slides/week-02.qmd is docs/slides/week-02.pdf). Nothing runs during the
+#' build: run.R makes the exhibits. Open the PDFs in docs/ to check what
+#' will be handed in, then commit and push docs/ with your work.
 #' @param path The repository's folder.
 #' @param pull Bring in your partner's pushed work first.
+#' @return The paths of the PDFs built, invisibly.
 #' @export
 build_site <- function(path = ".", pull = TRUE) {
   if (!file.exists(file.path(path, "_quarto.yml")) && in_codespace() && nzchar(pair_repo()))
@@ -166,21 +162,17 @@ build_site <- function(path = ".", pull = TRUE) {
   if (pull) pull_partner(".")
   inputs <- project_inputs()
   check_exhibits(inputs)
-  old <- Sys.getenv("REPO_URL")
-  Sys.setenv(REPO_URL = repo_url())
-  on.exit(Sys.setenv(REPO_URL = old), add = TRUE)
-  message("Building the minisite into docs/ ...")
+  message("Building your slides and papers into docs/ ...")
   out <- suppressWarnings(system2(q, "render", stdout = TRUE, stderr = TRUE))
   if (!is.null(attr(out, "status")) && attr(out, "status") != 0) {
     out <- gsub("\033\\[[0-9;]*m", "", out)
     first <- grep("^(ERROR|error)", out)
     said <- if (length(first)) out[first[1]:length(out)] else utils::tail(out, 20)
-    stop("The minisite did not build. Quarto said:\n", paste(utils::head(said, 40), collapse = "\n"), call. = FALSE)
+    stop("The slides and papers did not build. Quarto said:\n", paste(utils::head(said, 40), collapse = "\n"), call. = FALSE)
   }
   check_papers(inputs)
-  file.create(file.path("docs", ".nojekyll"))  # GitHub Pages serves the files as they are
-  site <- sub("^https://github.com/([^/]+)/(.+)$", "https://\\1.github.io/\\2/", repo_url())
-  message("Built docs/. After you commit and push it, the minisite ",
-          if (nzchar(site)) paste0("is at ", site) else "updates", " within a few minutes.")
-  invisible(site)
+  pdfs <- file.path("docs", sub("\\.qmd$", ".pdf", inputs[grepl("^(slides|papers)/[^/]+\\.qmd$", inputs)]))
+  message("Built ", paste(pdfs, collapse = ", "), ". Click each in the file list to check it, ",
+          "then commit and push docs/ with your work.")
+  invisible(pdfs)
 }
