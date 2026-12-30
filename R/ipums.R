@@ -45,7 +45,12 @@ extract_hash <- function(def) {
   spec <- unclass(def)[setdiff(names(def), c("description", "submitted", "download_links", "number", "status"))]
   f <- tempfile(fileext = ".json")
   on.exit(unlink(f))
-  writeLines(jsonlite::toJSON(clean(spec), auto_unbox = TRUE, digits = NA), f)
+  # Written through a binary connection: in text mode Windows ends the line
+  # with CR LF, so its fingerprint differed from the course image's and a
+  # Windows computer would not have found the prepared extract.
+  con <- file(f, "wb")
+  writeLines(jsonlite::toJSON(clean(spec), auto_unbox = TRUE, digits = NA), con)
+  close(con)
   substr(unname(tools::md5sum(f)), 1, 10)
 }
 
