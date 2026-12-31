@@ -81,9 +81,9 @@ lab_answers <- function(week, ..., dir = NULL) {
   for (f in names(ex)) cat(sprintf("  %-18s %-8s  %s\n", f, if (ex[[f]]) "written" else "MISSING", attr(ex, "description")[[f]]))
 
   n_miss <- sum(status == "MISSING") + sum(!as.logical(unlist(notes))) + sum(!as.logical(unlist(ex)))
-  msg <- if (n_miss == 0 && !any(status == "CHECK")) "Every answer is recorded, every note written and every exhibit saved. Commit and push"
-         else if (n_miss == 0) "Everything is recorded. A CHECK line is worth a second look with your agent before you commit and push"
-         else "Not complete yet: fill in every MISSING line, run run.R again, then commit and push"
+  msg <- if (n_miss == 0 && !any(status == "CHECK")) "Every answer is recorded, every note written and every exhibit saved. Check on GitHub that the last save holds"
+         else if (n_miss == 0) "Everything is recorded. A CHECK line is worth a second look with your agent. Then check on GitHub that the last save holds"
+         else "Not complete yet: fill in every MISSING line, run run.R again, then check on GitHub that the last save holds"
   cat(sprintf("\n%s week-%02d.\n", msg, as.integer(week)))
   invisible(out)
 }

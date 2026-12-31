@@ -74,5 +74,24 @@ stopifnot(identical(f$uid, "new1"), any(calls == "POST /api/v2/assets/"))
 listed[[1]]$deployment_status <- "archived"
 calls <- character()
 stopifnot(identical(kobo_deploy(xlsx, "Pair survey")$uid, "new1"))
+
+# After the week 7 deadline and its ten minutes, changing a pair's form stops
+# before any change; after_freeze = TRUE (the teaching team asked) goes on. A
+# form from a lab repository, one with no maker and a first deployment do not
+# freeze.
+unlockBinding("kobo_now", ns)
+at <- function(time) assign("kobo_now", function() as.POSIXct(time, tz = "America/New_York"), ns)
+uploads <- character()
+assign("kobo_import", function(uid, path, name) { uploads <<- c(uploads, uid); list(version_id = "v2") }, ns)
+at("2027-03-15 00:08:59")
+stopifnot(identical(kobo_replace("a1", xlsx)$uid, "a1"), identical(uploads, "a1"))
+at("2027-03-15 00:09:00")
+uploads <- calls <- character()
+e <- tryCatch(kobo_replace("a1", xlsx), error = conditionMessage)
+stopifnot(grepl("Pair survey (ben, project-ana-ben)", e, fixed = TRUE), grepl("frozen since the deadline", e),
+          grepl("after_freeze = TRUE", e, fixed = TRUE), !length(uploads), !any(grepl("^(POST|PATCH|DELETE)", calls)))
+stopifnot(identical(kobo_replace("a1", xlsx, after_freeze = TRUE)$uid, "a1"), identical(uploads, "a1"))
+stopifnot(is.null(ns$check_frozen("form (ana, lab-ana)", FALSE)), is.null(ns$check_frozen("Old form", FALSE)))
+stopifnot(identical(kobo_deploy(xlsx, "Pair survey")$uid, "new1"))
 unlink(ws, recursive = TRUE)
 cat("kobo tests passed\n")

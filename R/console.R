@@ -20,6 +20,7 @@ console_attach <- function() {
   if (in_codespace()) {
     one_console()
     start_watch()
+    start_save()
     runtime_line()
   }
   if (requireNamespace("mcptools", quietly = TRUE)) mcptools::mcp_session()
@@ -114,20 +115,27 @@ proc_info <- function(pid) {
   }, error = function(e) NULL, warning = function(w) NULL)
 }
 
-# The watch (inst/codespace/watch.sh) ends what a closed window left running.
-# It runs from a copy named by its contents, since bash reads a script as it
-# goes and the package is reinstalled at each codespace start.
-start_watch <- function() {
-  src <- system.file("codespace", "watch.sh", package = "ppol6818")
+# The codespace's two background jobs: the watch (inst/codespace/watch.sh)
+# ends what a closed window left running, and the timed save
+# (inst/codespace/save.sh) commits and pushes the course repositories every
+# five minutes. Each runs from a copy named by its contents, since bash reads
+# a script as it goes and the package is reinstalled at each codespace start;
+# each script lets only one of itself run in a codespace.
+start_job <- function(name, env = character()) {
+  src <- system.file("codespace", paste0(name, ".sh"), package = "ppol6818")
   if (!nzchar(src) || !nzchar(Sys.which("setsid"))) return(invisible())
-  run <- sprintf("/tmp/ppol6818-watch-%s.sh", substr(unname(tools::md5sum(src)), 1, 8))
+  run <- sprintf("/tmp/ppol6818-%s-%s.sh", name, substr(unname(tools::md5sum(src)), 1, 8))
   if (!file.exists(run)) {
     file.copy(src, run)
     Sys.chmod(run, "755")
   }
-  system2("setsid", c("-f", run), stdout = FALSE, stderr = FALSE, wait = FALSE)
+  system2("setsid", c("-f", run), stdout = FALSE, stderr = FALSE, wait = FALSE, env = env)
   invisible()
 }
+
+start_watch <- function() start_job("watch")
+
+start_save <- function() start_job("save", paste0("PPOL6818_ROOT=", shQuote(course_dir())))
 
 run_in_console <- function(code, folder = NULL) {
   # mcptools runs a tool in the agent's own server process when it reaches no

@@ -10,6 +10,16 @@
 # form lists show a student's own forms first, and replacing or deleting a form
 # made from another student's repository stops unless asked for by name.
 
+# When the pairs' week 7 forms freeze (Ben, 2026-12-30: "Refuse, team can
+# override"). The forms are due "Sun Mar 14" (assignments/week-07.md in the
+# instructor repository) at 11:59pm US Eastern, plus the ten minutes the course
+# gives every deadline. From March 15 the simulated respondents answer each
+# form as it stood, and a later change would spoil that pair's answer key.
+kobo_freeze <- as.POSIXct("2027-03-14 23:59", tz = "America/New_York") + 10 * 60
+
+# The clock, in a function of its own so that the tests can set the time.
+kobo_now <- function() Sys.time()
+
 # Who is calling: the GitHub user a codespace sets (outside one, the system
 # user) and the repository. With `path`, the repository is the one that holds
 # that file, so a form deployed from the pair's folder in a student's codespace
@@ -62,6 +72,19 @@ check_mine <- function(uid, verb, others) {
   if (!is_mine(name))
     stop(sprintf("The form %s (\"%s\") was not made from your repository, %s. The course shares one KoboToolbox account, so check it is the right form; to %s it anyway, add others = TRUE.",
                  uid, name, kobo_maker()$repo, verb), call. = FALSE)
+}
+
+# Stop a change to a pair's form after the freeze, unless the teaching team
+# asked for it. A pair's form is one whose name carries a pair's repository
+# (project-pairNN): a pair repository deploys one form, the week 7 form.
+check_frozen <- function(name, after_freeze) {
+  if (isTRUE(after_freeze) || kobo_now() < kobo_freeze) return(invisible())
+  repo <- form_maker(name %||% "")$repo
+  if (is.null(repo) || !startsWith(repo, "project-")) return(invisible())
+  stop(sprintf(paste0("The form \"%s\" has been frozen since the deadline, Sunday, March 14, 2027, at 11:59pm US Eastern, ",
+                      "because the course's simulated respondents answer it as it stood then. Nothing was changed. ",
+                      "Change it only if the teaching team asks you to, and then run the same call with after_freeze = TRUE."),
+               name), call. = FALSE)
 }
 
 xlsx_type <- "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -157,6 +180,7 @@ kobo_workflows <- list(
   kobo_download_form(uid, path)   Save a form as an XLSForm (.xlsx) to edit.
   kobo_deploy(path, name)         Upload a NEW XLSForm and make it live, named as yours; returns its web link. Once per repository.
   kobo_replace(uid, path)         Replace a live form's XLSForm, keeping its uid and submissions.
+                                  A pair's form is frozen after the week 7 deadline, March 14, 2027.
   kobo_submissions(uid, ...)      Submissions as a data frame (limit, start, query).
   kobo_export(uid, type, path)    Export all submissions to a CSV or XLS file.
   kobo_validate(uid, ids, status) Mark submissions approved, not_approved or on_hold.
@@ -174,7 +198,9 @@ Workflows, step by step: kobo_help(\"deploy\"), kobo_help(\"translate\"), kobo_h
    KoboToolbox cannot read .xlsx files written by openxlsx.
 2. f <- kobo_deploy(\"survey.xlsx\", \"My survey\")   # f$web_link is the link respondents open
 3. Check it: kobo_form(f$uid)$content$survey
-To change it later use kobo_replace(f$uid, \"survey.xlsx\"), never kobo_deploy, so the uid and the submissions stay.",
+To change it later use kobo_replace(f$uid, \"survey.xlsx\"), never kobo_deploy, so the uid and the submissions stay.
+A pair's form is frozen after the week 7 deadline, Sunday, March 14, 2027, at 11:59pm US Eastern:
+kobo_replace() then refuses, and after_freeze = TRUE is only for a change the teaching team asked for.",
   translate = "Translate an existing form
 
 1. kobo_forms(\"My survey\")                           # note the uid
@@ -321,11 +347,15 @@ deployed_once <- function(repo, path) {
 #' @param uid The form's uid.
 #' @param path The new XLSForm (.xlsx).
 #' @param others TRUE to replace a form not made from your repository.
+#' @param after_freeze TRUE to change a pair's form after the week 7 deadline,
+#'   when it is frozen because the course's simulated respondents answer it as
+#'   it stood. Only for a change the teaching team asked for.
 #' @return A list with the form's uid, name, submission_count, web_link and manage_link.
 #' @export
-kobo_replace <- function(uid, path, others = FALSE) {
+kobo_replace <- function(uid, path, others = FALSE, after_freeze = FALSE) {
   check_mine(uid, "replace", others)
   name <- kobo_request(paste0("/api/v2/assets/", uid, "/"), query = list(format = "json"))$name
+  check_frozen(name, after_freeze)
   a <- kobo_import(uid, path, name)
   kobo_request(paste0("/api/v2/assets/", uid, "/deployment/"), "PATCH",
                body = list(active = TRUE, version_id = a$version_id))

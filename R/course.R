@@ -113,7 +113,10 @@ pull_cause <- function(detail) {
 access_advice <- function() {
   if (in_codespace()) paste(
     "This happens when the codespace was created without clicking Authorize and continue.",
-    "Commit and push your work, delete this codespace at https://github.com/codespaces,",
+    "First open your repositories on GitHub and check that each one's latest commit is from after your last change there.",
+    "If it is older, keep this codespace open five minutes and look again, or commit your work and click Sync Changes.",
+    "If your work still does not arrive, ask the teaching team before you delete anything.",
+    "Once it is there, delete this codespace at https://github.com/codespaces,",
     "then open your codespace again from Canvas and click Authorize and continue.")
   else "Click Course setup in the PPOL 6818 section below the file list, or run ppol6818::setup(), to sign in to GitHub again."
 }
@@ -122,7 +125,7 @@ access_advice <- function() {
 # "the latest course files" or "your partner's latest work".
 pull_problem <- function(r, name, dir, whose) {
   if (r$stash)
-    return(paste0(name, ": ", whose, " is in, but it clashes with changes you had not committed",
+    return(paste0(name, ": ", whose, " is in, but it clashes with changes of yours that were not on GitHub yet",
                   if (nzchar(r$clash)) paste0(", in ", r$clash), ". Git kept your changes safe in its stash. ",
                   "Ask the agent to resolve the clash with you in ", dir, "."))
   switch(pull_cause(r$detail),

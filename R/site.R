@@ -37,7 +37,7 @@ pull_partner <- function(dir = ".") {
   }
   r <- pull_repo(dir)
   if (r$stash)
-    stop("Your partner's latest work is in, but it clashes with changes you had not committed",
+    stop("Your partner's latest work is in, but it clashes with changes of yours that were not on GitHub yet",
          if (nzchar(r$clash)) paste0(", in ", r$clash), ". ",
          "Git kept your changes safe in its stash. Ask the agent to resolve the clash with you, then build again.", call. = FALSE)
   if (!r$ok)
@@ -93,7 +93,8 @@ check_exhibits <- function(docs) {
   if (length(missing))
     stop("The build stopped: these exhibits are missing.\n", paste(missing, collapse = "\n"),
          "\nRun run.R, which runs every script. If your partner made the file, ",
-         "ask them to commit and push it, then build again: the build pulls their work first.", call. = FALSE)
+         "ask them to check that it is on GitHub (the course saves their work there every five minutes while their codespace is on), ",
+         "then build again: the build brings in their work first.", call. = FALSE)
   invisible(TRUE)
 }
 
@@ -146,7 +147,7 @@ project_inputs <- function() {
 #' place, then renders each slide file and paper to docs/<its path>.pdf
 #' (slides/week-02.qmd is docs/slides/week-02.pdf). Nothing runs during the
 #' build: run.R makes the exhibits. Open the PDFs in docs/ to check what
-#' will be handed in, then commit and push docs/ with your work.
+#' will be handed in; docs/ goes to GitHub with the rest of your work.
 #' @param path The repository's folder.
 #' @param pull Bring in your partner's pushed work first.
 #' @return The paths of the PDFs built, invisibly.
@@ -172,7 +173,7 @@ build_site <- function(path = ".", pull = TRUE) {
   }
   check_papers(inputs)
   pdfs <- file.path("docs", sub("\\.qmd$", ".pdf", inputs[grepl("^(slides|papers)/[^/]+\\.qmd$", inputs)]))
-  message("Built ", paste(pdfs, collapse = ", "), ". Click each in the file list to check it, ",
-          "then commit and push docs/ with your work.")
+  message("Built ", paste(pdfs, collapse = ", "), ". Click each in the file list to check it. ",
+          "The docs folder goes to GitHub with the rest of your work.")
   invisible(pdfs)
 }
